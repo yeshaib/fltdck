@@ -79,6 +79,8 @@ def kill_tree(proc: subprocess.Popen) -> None:
 
 def pty_wrap(cmd: list[str]) -> list[str]:
     """Run cmd under a pseudo-terminal where that's possible without extra dependencies."""
+    if IS_WINDOWS:
+        return cmd  # no stdlib pty; run directly
     if IS_MAC:
         return ["/usr/bin/script", "-q", "/dev/null", *cmd]
     if sys.platform.startswith("linux"):

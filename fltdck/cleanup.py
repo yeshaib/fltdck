@@ -12,6 +12,7 @@ import os
 import subprocess
 from datetime import datetime, timedelta, timezone
 
+from . import osplatform as platform
 from .local import GIT_ENV
 
 STALE_DAYS = 30
@@ -83,7 +84,7 @@ def scan_repo(repo: str, in_use: set[str]) -> dict:
         exists = os.path.isdir(path)
         item = {"path": path, "branch": wt.get("branch"), "head": wt.get("head"), "exists": exists,
                 "prunable": bool(wt.get("prunable")) or not exists, "locked": bool(wt.get("locked")),
-                "in_use": os.path.realpath(path) in in_use, "dirty": 0, "last_commit": None, "size": 0,
+                "in_use": platform.normpath(path) in {platform.normpath(p) for p in in_use}, "dirty": 0, "last_commit": None, "size": 0,
                 "merged": False, "reasons": []}
         if exists:
             st = _git(path, "status", "--porcelain")
@@ -138,10 +139,12 @@ def scan(repos: list[str], in_use: set[str]) -> list[dict]:
 
 
 def remove_worktree(repo: str, path: str, in_use: set[str]) -> None:
-    listed = {w["path"] for w in worktrees(repo)}
-    if path not in listed:
+    # git prints C:/x on Windows while callers may pass C:\x; compare canonical forms
+    listed = {platform.normpath(w["path"]): w["path"] for w in worktrees(repo)}
+    path = listed.get(platform.normpath(path), "")
+    if not path:
         raise CleanupError("That isn't a worktree of this repo.")
-    if os.path.realpath(path) in in_use:
+    if platform.normpath(path) in {platform.normpath(p) for p in in_use}:
         raise CleanupError("A Claude session or Remote Control host is using this worktree.")
     r = _git(repo, "worktree", "remove", path)  # no --force: git refuses if there are changes
     if r.returncode != 0:

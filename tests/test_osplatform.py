@@ -78,18 +78,21 @@ def test_all_text_io_is_explicit_utf8():
 
 def test_default_scan_roots_detects_existing(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))  # Path.home() on Windows
     (tmp_path / "Development").mkdir()
     (tmp_path / "src").mkdir()
     assert osplatform.default_scan_roots() == ["~/Development", "~/src"]
     empty = tmp_path / "empty"
     empty.mkdir()
     monkeypatch.setenv("HOME", str(empty))
+    monkeypatch.setenv("USERPROFILE", str(empty))
     assert osplatform.default_scan_roots() == ["~/code", "~/Projects"]      # nothing found: sensible defaults
 
 
 def test_mac_protected_folders_never_auto_detected(monkeypatch, tmp_path):
     monkeypatch.setattr(osplatform, "IS_MAC", True)
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))  # Path.home() on Windows
     (tmp_path / "Documents" / "GitHub").mkdir(parents=True)
     (tmp_path / "code").mkdir()
     assert osplatform.default_scan_roots() == ["~/code"]

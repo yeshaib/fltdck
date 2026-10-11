@@ -93,7 +93,8 @@ def digest_text(snap: dict | None, claude_info: dict | None = None, gh: dict | N
     if not snap:
         return "fltdck: no scan data yet."
     s = snap["summary"]
-    lines = [f"fltdck — {datetime.now().strftime('%a %b %-d')}"]
+    now = datetime.now()
+    lines = [f"fltdck — {now:%a %b} {now.day}"]  # %-d isn't supported on Windows
     att = attention_by_repo(snap["rows"])
     if att:
         lines.append(f"\n{_plural(len(att), 'repo')} need attention:")

@@ -791,7 +791,7 @@ def create_app(cfg: Config | None = None) -> FastAPI:
         if not nwo:
             raise HTTPException(404, f"{req.nameWithOwner} is not in your GitHub repo list")
         dest = Path(os.path.expanduser(req.dest.strip())).resolve()
-        if not req.dest.strip().startswith(("/", "~")):
+        if not Path(os.path.expanduser(req.dest.strip())).is_absolute():
             raise HTTPException(400, "Destination must be an absolute path (~ is fine)")
         do_clone(nwo, dest)
         row = next((r for r in state.snapshot["rows"] if r["key"] == nwo.lower()), None)

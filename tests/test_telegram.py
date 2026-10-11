@@ -1,3 +1,4 @@
+import os
 import json
 import stat
 
@@ -47,7 +48,8 @@ def test_setup_saves_privately_and_masks_token(svc, tmp_path):
     assert s.public()["chat_name"] == "Alex" and s.public()["token_hint"] == "…CRET"
     assert "SECRET" not in json.dumps(s.public())
     mode = (tmp_path / "tg.json").stat().st_mode
-    assert not mode & (stat.S_IRGRP | stat.S_IROTH)
+    if os.name != "nt":  # Windows has no POSIX modes; the file lives in the per-user AppData folder
+        assert not mode & (stat.S_IRGRP | stat.S_IROTH)
     assert "connected" in tg.sent[-1]["text"]
 
 
