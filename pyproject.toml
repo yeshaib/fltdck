@@ -41,11 +41,13 @@ dev = ["httpx2>=2.13.1", "pytest>=8"]
 requires = ["hatchling>=1.26"]
 build-backend = "hatchling.build"
 
+[tool.hatch.build.hooks.custom]   # hatch_build.py: stamps the git commit into fltdck/_build.json
+
 [tool.hatch.build.targets.wheel]
 packages = ["fltdck"]
 
 [tool.hatch.build.targets.sdist]
-include = ["fltdck", "tests", "README.md", "LICENSE", "CHANGELOG.md"]
+include = ["fltdck", "tests", "hatch_build.py", "README.md", "LICENSE", "CHANGELOG.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

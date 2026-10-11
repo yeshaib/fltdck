@@ -18,8 +18,11 @@ OUT="$PROJECT/build"
 APP="$OUT/fltdck.app"
 VERSION=$(grep -m1 '^version' "$PROJECT/pyproject.toml" | cut -d'"' -f2)
 ARCHS=(--arch arm64 --arch x86_64)
+# The commit this build comes from (".dirty" when it includes uncommitted changes), shown in the app.
+COMMIT=$(git -C "$PROJECT" rev-parse --short=7 HEAD 2>/dev/null || true)
+[[ -n "$COMMIT" && -n "$(git -C "$PROJECT" status --porcelain --untracked-files=no 2>/dev/null)" ]] && COMMIT="$COMMIT.dirty"
 
-echo "==> Compiling fltdck $VERSION (universal)"
+echo "==> Compiling fltdck $VERSION${COMMIT:++$COMMIT} (universal)"
 # Hide progress lines like "[3 / 7] Fltdck" (swift pads the slash with thin spaces).
 swift build --package-path "$MAC" -c release $ARCHS 2>&1 | grep -vE '^\[([0-9]|Planning)' || true
 BIN="$(swift build --package-path "$MAC" -c release $ARCHS --show-bin-path)/Fltdck"
@@ -43,6 +46,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$(date -u +%Y%m%d%H%M)</string>
+  <key>FltdckCommit</key><string>$COMMIT</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>

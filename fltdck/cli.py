@@ -61,11 +61,8 @@ def print_report(snap: dict) -> None:
 
 
 def _version() -> str:
-    from importlib.metadata import PackageNotFoundError, version
-    try:
-        return version("fltdck")
-    except PackageNotFoundError:
-        return "dev"
+    from .version import build_info
+    return build_info()["label"]
 
 
 def cmd_service(args, cfg) -> int:

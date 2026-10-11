@@ -13,14 +13,13 @@ import sys
 import traceback
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-from importlib.metadata import PackageNotFoundError, version as pkg_version
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel
 
-from . import backup, claude, docker, tailscale, osplatform as platform, claude_cli, cleanup, events, github, github_activity, insights
+from . import backup, claude, docker, tailscale, version, osplatform as platform, claude_cli, cleanup, events, github, github_activity, insights
 from .telegram import TelegramError, TelegramService
 from .usage import UsageIndex
 from .remote_hosts import HostManager
@@ -44,10 +43,7 @@ def request_is_local(request: Request) -> bool:
 
 
 def server_version() -> str:
-    try:
-        return pkg_version("fltdck")
-    except PackageNotFoundError:
-        return "dev"
+    return version.build_info()["version"]
 
 
 class State:
@@ -156,7 +152,10 @@ def public_snapshot(snap: dict | None) -> dict | None:
 def create_app(cfg: Config | None = None) -> FastAPI:
     cfg = cfg or load_config()
     state = State(cfg)
-    server_info = {"app": "fltdck", "version": server_version(), "started_at": now_iso()}
+    b = version.build_info()
+    server_info = {"app": "fltdck", "version": b["version"], "commit": b["commit"], "dirty": b["dirty"],
+                   "label": b["label"], "commit_date": b["commit_date"], "started_at": now_iso()}
+    server_view = lambda: {**server_info, "update": version.update_status()}  # noqa: E731
     integ = cfg.integrations
     dispatcher = events.Dispatcher(events.parse_webhooks(integ.get("webhooks")), version=server_info["version"])
 
@@ -378,6 +377,8 @@ def create_app(cfg: Config | None = None) -> FastAPI:
         threading.Thread(target=github_loop, daemon=True, name="fltdck-github").start()
         threading.Thread(target=usage_loop, daemon=True, name="fltdck-usage").start()
         threading.Thread(target=tg.run_forever, daemon=True, name="fltdck-telegram").start()
+        threading.Thread(target=version.run_forever, args=(github.gh, app_state["stop"]), daemon=True,
+                         name="fltdck-update-check").start()
         if dk_enabled:
             threading.Thread(target=dk.run_forever, args=(app_state["stop"],), daemon=True, name="fltdck-docker").start()
         yield
@@ -496,7 +497,7 @@ def create_app(cfg: Config | None = None) -> FastAPI:
             snap = {**snap, "rows": registry.merge_into(snap["rows"]), "machines": registry.machines()}
         if snap:
             snap = {**snap, "machine": registry.self_name}
-        return {"snapshot": snap, "job": state.job, "server": server_info}
+        return {"snapshot": snap, "job": state.job, "server": server_view()}
 
     @app.post("/api/federation/report")
     async def federation_report(request: Request):
@@ -831,9 +832,13 @@ def create_app(cfg: Config | None = None) -> FastAPI:
             raise HTTPException(500, str(e))
         return {"ok": True}
 
+    @app.post("/api/version/check")
+    def version_check():
+        return {"server": {**server_info, "update": version.check_updates(github.gh)}}
+
     @app.get("/api/status")
     def status(request: Request):
-        return {"job": state.job, "server": server_info,
+        return {"job": state.job, "server": server_view(),
                 "local": request_is_local(request),
                 "platform": "windows" if platform.IS_WINDOWS else ("mac" if platform.IS_MAC else "linux"),
                 "generated_at": (state.snapshot or {}).get("generated_at")}

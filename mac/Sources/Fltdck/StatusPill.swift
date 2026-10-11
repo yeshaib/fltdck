@@ -6,6 +6,14 @@ enum AppInfo {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
     }
 
+    /// Git commit the app was built from (e.g. "d4a0feb" or "d4a0feb.dirty"); nil for builds outside a checkout.
+    static var commit: String? {
+        (Bundle.main.object(forInfoDictionaryKey: "FltdckCommit") as? String).flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// "0.1.0+d4a0feb", matching what the service reports.
+    static var label: String { version + (commit.map { "+\($0)" } ?? "") }
+
     /// CFBundleVersion is the build timestamp (yyyyMMddHHmm).
     static var buildDate: Date? {
         guard let b = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String else { return nil }
@@ -47,9 +55,20 @@ extension Store {
         return .live
     }
 
+    /// The service's build when it differs from this app's (e.g. the app was rebuilt but the service wasn't).
     var versionMismatch: String? {
-        guard let v = server?.version, AppInfo.version != "dev", v != AppInfo.version else { return nil }
-        return v
+        guard let s = server, AppInfo.version != "dev" else { return nil }
+        let base = { (c: String?) in c?.replacingOccurrences(of: ".dirty", with: "") }
+        if s.version != AppInfo.version { return s.label ?? s.version }
+        if let c = base(s.commit), let mine = base(AppInfo.commit), c != mine { return s.label ?? s.version }
+        return nil
+    }
+
+    /// "2 commits behind" / "v0.2.0 available" when GitHub has something newer than the running service.
+    var updateNote: String? {
+        guard let u = server?.update, u.status == "behind" else { return nil }
+        if let n = u.behind, n > 0 { return "\(n) commit\(n == 1 ? "" : "s") behind" }
+        return u.latestRelease.map { "v\($0) available" }
     }
 }
 
@@ -86,8 +105,14 @@ struct StatusPill: View {
                 }
                 HStack(spacing: 6) {
                     if style == .ambient { Text("·").foregroundStyle(faint) }
-                    Text("v\(AppInfo.version) · \(AppInfo.buildLabel)")
+                    Text("v\(AppInfo.label) · \(AppInfo.buildLabel)")
                         .foregroundStyle(faint)
+                        .help(updateHelp)
+                    if let note = store.updateNote {
+                        Text(note).foregroundStyle(tint(.stale)).help(updateHelp)
+                    } else if store.server?.update?.status == "latest" {
+                        Text("latest").foregroundStyle(faint).help(updateHelp)
+                    }
                     if let v = store.versionMismatch {
                         Text("server v\(v)").foregroundStyle(tint(.stale))
                             .help("The background service runs a different version. Update it: fltdck → Update fltdck…")
@@ -103,6 +128,19 @@ struct StatusPill: View {
         .background {
             if style == .ambient { Capsule().fill(Color.white.opacity(0.06)) }
         }
+    }
+
+    private var updateHelp: String {
+        var lines = ["App: fltdck \(AppInfo.label)"]
+        if let s = store.server { lines.append("Service: fltdck \(s.label ?? s.version)") }
+        switch store.server?.update?.status {
+        case "behind": lines.append("GitHub has a newer build. Update: fltdck → Update fltdck…")
+        case "latest": lines.append("Up to date with GitHub.")
+        case "unpushed": lines.append("This commit isn't on GitHub yet.")
+        default: break
+        }
+        if let c = store.server?.update?.checkedAt.flatMap(ISODate.parse) { lines.append("Checked \(c.relative)") }
+        return lines.joined(separator: "\n")
     }
 
     private func statusText(_ h: FeedHealth, now: Date) -> String {

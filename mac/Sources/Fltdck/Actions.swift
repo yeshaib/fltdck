@@ -45,7 +45,24 @@ enum Actions {
 enum Service {
     static let label = "dev.fltdck.agent"
     static let installCommand = "curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uv tool install fltdck && ~/.local/bin/fltdck service install"
-    static let upgradeCommand = "uv tool upgrade fltdck && fltdck service restart"
+    /// The checkout fltdck was installed from (`uv tool install <dir>`), read from uv's receipt.
+    static var sourceCheckout: String? {
+        let receipt = NSHomeDirectory() + "/.local/share/uv/tools/fltdck/uv-receipt.toml"
+        guard let text = try? String(contentsOfFile: receipt, encoding: .utf8),
+              let m = text.firstMatch(of: #/directory = "([^"]+)"/#) else { return nil }
+        let dir = String(m.1)
+        return FileManager.default.fileExists(atPath: dir + "/.git") ? dir : nil
+    }
+
+    /// Installed from a checkout: pull, reinstall the service, rebuild this app. Otherwise upgrade from PyPI.
+    static var upgradeCommand: String {
+        if let dir = sourceCheckout {
+            let q = "'" + dir.replacingOccurrences(of: "'", with: "'\\''") + "'"
+            return "cd \(q) && git pull --ff-only && uv tool install --force --reinstall . && fltdck service restart"
+                + " && ./scripts/build-mac-app.sh --install"
+        }
+        return "uv tool upgrade fltdck && fltdck service restart"
+    }
 
     /// The `fltdck` command, wherever uv/pipx/Homebrew put it.
     static var cli: String? {
@@ -70,7 +87,8 @@ enum Service {
     @MainActor
     static func upgradeInTerminal() {
         TerminalRunner.run(upgradeCommand, title: "Update fltdck",
-                           after: "The service restarted on the new version. Get new app versions from GitHub Releases.")
+                           after: sourceCheckout != nil ? "Updated from your checkout; the app relaunched on the new build."
+                               : "The service restarted on the new version. Get new app versions from GitHub Releases.")
     }
 
     @MainActor
@@ -122,7 +140,9 @@ enum UpdateFlow {
     static func run() {
         let alert = NSAlert()
         alert.messageText = "Update fltdck?"
-        alert.informativeText = "Upgrades the fltdck service (uv tool upgrade fltdck) in Terminal and restarts it. New versions of this app are on the GitHub Releases page."
+        alert.informativeText = Service.sourceCheckout.map {
+            "Pulls the latest commits into \(($0 as NSString).abbreviatingWithTildeInPath), reinstalls the service and rebuilds this app, in Terminal."
+        } ?? "Upgrades the fltdck service (uv tool upgrade fltdck) in Terminal and restarts it. New versions of this app are on the GitHub Releases page."
         alert.addButton(withTitle: "Update Service")
         alert.addButton(withTitle: "Open Releases")
         alert.addButton(withTitle: "Cancel")

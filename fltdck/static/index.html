@@ -44,6 +44,9 @@
           vertical-align: -1px; margin-right: 5px; }
   @keyframes s { to { transform: rotate(360deg); } }
 
+  .ver { border-radius: 999px; padding: 3px 10px; font: 12px var(--mono); color: var(--muted); }
+  .ver .dot { width: 7px; height: 7px; margin-right: 6px; vertical-align: 0; }
+  .ver.behind { color: var(--warn); border-color: var(--warn); }
   .banner { margin: 0 16px 10px; padding: 8px 12px; border-radius: 6px; border: 1px solid; }
   .banner.bad { background: var(--bad-soft); border-color: var(--bad); }
   .banner.warn { background: var(--warn-soft); border-color: var(--warn); }
@@ -279,6 +282,7 @@
 <header>
   <h1 style="display:flex;align-items:center;gap:7px"><img src="/icons/favicon.svg" width="20" height="20" alt="">fltdck</h1>
   <div class="meta" id="meta">Loading…</div>
+  <button class="ver" id="ver" title="Which fltdck build is running. Click to check GitHub for a newer one." hidden></button>
   <button id="btn-fetch" title="git fetch --all in every local clone, then recompute ahead/behind">Fetch all</button>
   <button id="btn-refresh" class="primary" title="Rescan GitHub and local folders">Refresh</button>
 </header>
@@ -441,6 +445,28 @@ function renderMeta() {
   $("#btn-refresh").innerHTML = busy && job.kind === "scan" ? '<span class="spin"></span>Refreshing' : "Refresh";
   $("#btn-fetch").innerHTML = busy && job.kind === "fetch" ? '<span class="spin"></span>Fetching' : "Fetch all";
 }
+
+let SERVER = null;
+function renderVersion(sv) {
+  if (sv) SERVER = sv;
+  const b = $("#ver"); if (!SERVER || !b) return;
+  const u = SERVER.update || {};
+  const state = u.status === "behind" ? (u.behind ? `${u.behind} commit${u.behind === 1 ? "" : "s"} behind` : `v${u.latest_release} available`)
+    : u.status === "latest" ? "latest" : u.status === "unpushed" ? "local build" : "";
+  b.hidden = false;
+  b.className = "ver" + (u.status === "behind" ? " behind" : "");
+  b.innerHTML = `<span class="dot ${u.status === "behind" ? "d-warn" : u.status === "latest" ? "d-good" : "d-muted"}"></span>v${esc(SERVER.label || SERVER.version)}${state ? " · " + state : ""}`;
+  b.title = [`fltdck ${SERVER.label}`, SERVER.commit_date ? `commit from ${new Date(SERVER.commit_date).toLocaleString()}` : "",
+    u.status === "behind" ? "Update: uv tool upgrade fltdck (or reinstall from your checkout), then fltdck service restart" : "",
+    u.status === "unpushed" ? "This commit isn't on GitHub yet" : "",
+    u.checked_at ? `Checked GitHub ${ago(u.checked_at)} · click to check now` : "Click to check GitHub now"].filter(Boolean).join("\n");
+}
+$("#ver").addEventListener("click", async () => {
+  try { const r = await post("/api/version/check"); renderVersion(r.server);
+        toast(r.server.update.status === "latest" ? "You're on the latest build" : r.server.update.status === "behind" ? "A newer build is available" : "Couldn't compare with GitHub"); }
+  catch (e) { toast(e.message, 5000); }
+});
+setInterval(() => api("/api/status").then((st) => renderVersion(st.server)).catch(() => {}), 5 * 60 * 1000);
 
 function renderBanners() {
   const b = [];
@@ -1434,7 +1460,7 @@ function selectApp(key, scroll) {
 
 /* ---- boot ---- */
 (async function initViews() {
-  try { const st = await api("/api/status"); V.local = !!st.local; V.platform = st.platform || "mac"; } catch {}
+  try { const st = await api("/api/status"); V.local = !!st.local; V.platform = st.platform || "mac"; renderVersion(st.server); } catch {}
   showView(location.hash.slice(1) || "repos");
   loadClaude(); loadGitHub(); loadMachines(); loadDocker();   // fill the tab counters
   if (snap) render();                            // re-render rows now that we know whether we're on the host

@@ -15,8 +15,18 @@ struct StatusResponse: Decodable {
 }
 
 struct ServerInfo: Decodable, Equatable {
+    struct Update: Decodable, Equatable {
+        let status: String          // latest | behind | unpushed | unknown
+        let behind: Int?
+        let latestRelease: String?
+        let checkedAt: String?
+    }
     let version: String
     let startedAt: String
+    let commit: String?
+    let dirty: Bool?
+    let label: String?
+    let update: Update?
 }
 
 struct JobResponse: Decodable {
