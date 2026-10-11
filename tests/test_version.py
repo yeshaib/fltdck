@@ -28,7 +28,7 @@ def test_check_updates(monkeypatch):
 
     r = version.check_updates(gh)
     assert r["status"] == "behind" and r["behind"] == 2 and r["latest_commit"] == "f00dbab"
-    assert "repos/yeshaib/fltdck/compare/abc1234ffff...main" in calls
+    assert f"repos/{version.REPO}/compare/abc1234ffff...main" in calls
     assert version.update_status()["behind"] == 2
 
     def gh_missing(args, timeout=0):

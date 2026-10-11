@@ -70,6 +70,7 @@ def main() -> int:
         low = text.lower()
         # The repo owner's login legitimately appears in GitHub URLs (github.com/<owner>/fltdck).
         low = re.sub(r"(github\.com/|[\w.-]+\.github\.io)[\w.-]+", "", low)
+        low = re.sub(r"[\w.-]+/fltdck\b", "", low)   # and in the repo slug (<owner>/fltdck), e.g. for the GitHub API
         for label, value in personal.items():
             if value.lower() in low:
                 problems.append(f"{f}: contains this machine's {label} ({value})")
