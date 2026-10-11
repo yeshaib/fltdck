@@ -108,6 +108,14 @@ final class Store {
 
     var selectedRow: Row? { rows.first { $0.id == selection } }
 
+    /// Whether the detail area shows the repo table (and so the repo inspector makes sense).
+    var showsRepoList: Bool {
+        switch sidebar ?? .all {
+        case .all, .cloned, .notCloned, .localOnly, .dirty, .behind, .owner: true
+        default: false
+        }
+    }
+
     func tilde(_ path: String) -> String {
         guard let home = snapshot?.home ?? Optional(NSHomeDirectory()), path.hasPrefix(home + "/") else { return path }
         return "~" + path.dropFirst(home.count)
@@ -157,8 +165,9 @@ final class Store {
         if let s = try? await client.claudeSetup() { claudeSetup = s }   // cached for a minute by the service
     }
 
+    /// Installed and signed in. (Accepting Remote Control once is a reminder, not a gate: Claude may already have it.)
     var remoteReady: Bool {
-        claudeSetup.map { $0.installed && $0.eligible == true && $0.remoteControlConfirmed } ?? false
+        claudeSetup.map { $0.installed && $0.eligible == true } ?? false
     }
 
     func host(forPath path: String) -> RemoteHost? {

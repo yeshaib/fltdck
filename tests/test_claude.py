@@ -57,3 +57,12 @@ def test_remote_url_only_for_well_formed_ids(tmp_path):
     assert remote_url("session_x/../../evil") is None
     write_session(tmp_path, os.getpid(), bridgeSessionId="session_01AbCdEf23456789")
     assert live_sessions(tmp_path)[0]["remote_url"].endswith("/session_01AbCdEf23456789")
+
+
+def test_remote_control_accepted_reads_claude_json(tmp_path):
+    from fltdck.claude_cli import remote_control_accepted
+    claude_dir = tmp_path / ".claude"
+    claude_dir.mkdir()
+    assert remote_control_accepted(claude_dir) is False
+    (tmp_path / ".claude.json").write_text('{"remoteDialogSeen": true}', encoding="utf-8")
+    assert remote_control_accepted(claude_dir) is True

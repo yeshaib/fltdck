@@ -815,14 +815,14 @@ async function loadClaude() {
 
   const hosts = hostsR?.hosts || [];
   const hostColor = (h) => ({running: "d-good", starting: "d-warn", backoff: "d-warn", blocked: "d-bad"}[h.status] || "d-muted");
-  const ready = setup && setup.installed && setup.eligible === true && setup.remote_control_confirmed;
-  const banner = !setup || ready ? "" : `<div class="banner warn" style="margin:0 0 10px"><b>${
+  const ready = setup && setup.installed && setup.eligible === true;   // accepting once is a reminder, not a gate
+  const banner = !setup || (ready && setup.remote_control_confirmed) ? "" : `<div class="banner warn" style="margin:0 0 10px"><b>${
       !setup.installed ? "Install the Claude Code CLI to start remote sessions."
       : setup.eligible !== true ? "Sign in the Claude Code CLI to start remote sessions."
-      : "One last step: accept Remote Control once."}</b>
+      : "Remote Control not accepted yet (optional)."}</b>
     <div style="margin:4px 0 8px">${!setup.installed ? "fltdck starts remote sessions with the terminal <code>claude</code> command."
       : setup.eligible !== true ? "Your Claude desktop app is signed in, but the terminal <code>claude</code> command has its own sign-in. Sign in opens Terminal and finishes in your browser."
-      : "Opens Terminal running <code>claude remote-control</code>: answer “y”, and when a session link appears press Ctrl+C."}</div>
+      : "If Claude asks “Enable Remote Control?” when a session starts, answer it once: Accept opens Terminal for that (answer “y”, then Ctrl+C). You can also just start a session."}</div>
     <button class="sm primary" data-rt="${!setup.installed ? "install" : setup.eligible !== true ? "signin" : "accept_rc"}">${!setup.installed ? "Install…" : setup.eligible !== true ? "Sign in…" : "Accept…"}</button>
     <button class="sm" data-rt="recheck">Check again</button></div>`;
   const hostList = !V.local ? HOST_ONLY : banner + `${hosts.length ? `<div class="list">${hosts.map((h) => `<div class="item">

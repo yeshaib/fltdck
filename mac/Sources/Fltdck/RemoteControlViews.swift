@@ -148,7 +148,7 @@ struct RemoteReadinessBanner: View {
     @State private var checking = false
 
     var body: some View {
-        if let s = store.claudeSetup, !store.remoteReady {
+        if let s = store.claudeSetup, !store.remoteReady || !s.remoteControlConfirmed {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).font(.title3)
                 VStack(alignment: .leading, spacing: 4) {
@@ -169,7 +169,7 @@ struct RemoteReadinessBanner: View {
     private func title(_ s: ClaudeSetup) -> String {
         if !s.installed { return "Install the Claude Code CLI to start remote sessions" }
         if s.eligible != true { return "Sign in the Claude Code CLI to start remote sessions" }
-        return "One last step: accept Remote Control once"
+        return "Remote Control not accepted yet (optional check)"
     }
 
     private func detail(_ s: ClaudeSetup) -> String {
@@ -178,7 +178,7 @@ struct RemoteReadinessBanner: View {
             return "Your Claude desktop app is signed in, but the terminal `claude` command isn't (it has its own sign-in). "
                 + "Sign In… opens Terminal and finishes in your browser with your claude.ai account."
         }
-        return "Opens Terminal running `claude remote-control`: answer “y”, and when a session link appears press Ctrl+C."
+        return "If Claude asks “Enable Remote Control?” when a session starts, answer it once. Accept… opens Terminal for that: answer “y”, then press Ctrl+C when a session link appears. You can also just start a session."
     }
 
     @ViewBuilder private func action(_ s: ClaudeSetup) -> some View {

@@ -170,7 +170,7 @@ struct OverviewView: View {
         let busy = o.claude.sessions.filter(\.isBusy).count
         let failing = o.github.builds.filter(\.failing).count
         let d = o.docker
-        return HStack(alignment: .top, spacing: 12) {
+        return EqualColumns(minWidth: 170, spacing: 12) {
             StatCard(icon: "square.grid.2x2", tint: o.urgent > 0 ? .red : o.attention.isEmpty ? .green : .orange,
                      value: "\(o.attention.count)", label: "Need attention",
                      sub: o.attention.isEmpty ? "all clear" : (o.urgent > 0 ? nil : "nothing urgent"),
@@ -194,7 +194,46 @@ struct OverviewView: View {
                      sub: "\(o.activity.today ?? 0) today · \(o.activity.streak ?? 0)-day streak",
                      spark: o.activity.days.suffix(30).map { Double($0.n) }, sparkColor: .green)
         }
-        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Lays children out in equal-width columns, as many per row as fit at `minWidth`, wrapping onto more rows.
+struct EqualColumns: Layout {
+    var minWidth: CGFloat
+    var spacing: CGFloat = 12
+
+    private func grid(_ width: CGFloat, _ count: Int) -> (cols: Int, cell: CGFloat) {
+        let cols = max(1, min(count, Int((width + spacing) / (minWidth + spacing))))
+        return (cols, (width - spacing * CGFloat(cols - 1)) / CGFloat(cols))
+    }
+
+    private func rowHeights(_ subviews: Subviews, _ cols: Int, _ cell: CGFloat) -> [CGFloat] {
+        stride(from: 0, to: subviews.count, by: cols).map { start in
+            subviews[start..<min(start + cols, subviews.count)]
+                .map { $0.sizeThatFits(ProposedViewSize(width: cell, height: nil)).height }.max() ?? 0
+        }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? minWidth * CGFloat(subviews.count)
+        let (cols, cell) = grid(width, subviews.count)
+        let heights = rowHeights(subviews, cols, cell)
+        return CGSize(width: width, height: heights.reduce(0, +) + spacing * CGFloat(max(0, heights.count - 1)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let (cols, cell) = grid(bounds.width, subviews.count)
+        let heights = rowHeights(subviews, cols, cell)
+        var y = bounds.minY
+        for (r, h) in heights.enumerated() {
+            for c in 0..<cols {
+                let i = r * cols + c
+                guard i < subviews.count else { break }
+                subviews[i].place(at: CGPoint(x: bounds.minX + CGFloat(c) * (cell + spacing), y: y),
+                                  proposal: ProposedViewSize(width: cell, height: h))
+            }
+            y += h + spacing
+        }
     }
 }
 

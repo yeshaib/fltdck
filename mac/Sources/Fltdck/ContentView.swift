@@ -39,7 +39,9 @@ struct ContentView: View {
                     }
                 }
             }
-            .inspector(isPresented: $showInspector) {
+            // The repo inspector belongs to repo lists; dashboards like Overview and Docker use the full width.
+            .inspector(isPresented: Binding(get: { showInspector && store.showsRepoList },
+                                            set: { showInspector = $0 })) {
                 InspectorView()
                     .inspectorColumnWidth(min: 280, ideal: 340, max: 480)
             }

@@ -52,6 +52,16 @@ def _run(args: list[str], timeout: float = 30) -> tuple[int, str]:
         return -1, str(e)
 
 
+def remote_control_accepted(claude_dir: Path) -> bool:
+    """Claude Code records that its one-time "Enable Remote Control?" dialog was answered (in ~/.claude.json,
+    next to ~/.claude). Not a documented field: treat a missing or unreadable file as "not yet"."""
+    try:
+        data = json.loads((claude_dir.parent / ".claude.json").read_text(encoding="utf-8"))
+        return bool(data.get("remoteDialogSeen"))
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
 def remote_control_at_startup(claude_dir: Path) -> bool | None:
     try:
         return json.loads((claude_dir / "settings.json").read_text(encoding="utf-8")).get("remoteControlAtStartup")

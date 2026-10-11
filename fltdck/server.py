@@ -783,12 +783,12 @@ def create_app(cfg: Config | None = None) -> FastAPI:
     def claude_setup(request: Request, refresh: bool = False):
         local_only(request)
         st = claude_cli.status(cfg.claude_dir, cfg.claude_cli, force=refresh)
-        return {**st, "remote_control_confirmed": hosts.confirmed}
+        return {**st, "remote_control_confirmed": hosts.confirmed or claude_cli.remote_control_accepted(cfg.claude_dir)}
 
     @app.get("/api/remote/hosts")
     def list_hosts(request: Request):
         local_only(request)
-        return {"hosts": hosts.list(), "confirmed": hosts.confirmed}
+        return {"hosts": hosts.list(), "confirmed": hosts.confirmed or claude_cli.remote_control_accepted(cfg.claude_dir)}
 
     @app.post("/api/remote/hosts")
     def add_host(req: HostReq, request: Request):

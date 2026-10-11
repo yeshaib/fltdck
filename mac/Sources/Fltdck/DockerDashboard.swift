@@ -288,7 +288,7 @@ private struct DockerStats: View {
         let running = apps.filter { $0.running > 0 }.count
         let problems = s.unhealthy + s.crashed
         let hist = d.history ?? []
-        HStack(alignment: .top, spacing: 12) {
+        EqualColumns(minWidth: 180, spacing: 12) {
             StatCard(icon: "square.grid.2x2", tint: problems > 0 ? .orange : .green, value: "\(running)", label: "Apps running",
                      sub: "\(apps.count - running) stopped", alert: problems > 0 ? "\(problems) need attention" : nil)
             StatCard(icon: "shippingbox", tint: .blue, value: "\(s.total)", label: "Containers",
@@ -302,7 +302,7 @@ private struct DockerStats: View {
                 .help(d.disk.map { "Build cache \(bytes($0.buildCache?.size ?? 0)). Reclaimable: "
                     + bytes(($0.images?.reclaimable ?? 0) + ($0.buildCache?.reclaimable ?? 0) + ($0.volumes?.reclaimable ?? 0)) } ?? "")
         }
-        .fixedSize(horizontal: false, vertical: true)
+        
     }
 }
 
