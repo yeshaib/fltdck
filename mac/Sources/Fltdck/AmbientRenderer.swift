@@ -44,7 +44,7 @@ enum AmbientRenderer {
 ///   Fltdck --render-docker <out.png> [width height] [dark] -serverURL http://127.0.0.1:8798 -dockerSelected p:api
 @MainActor
 enum DockerRenderer {
-    static func run(out: String, size: CGSize, dark: Bool) {
+    static func run(out: String, size: CGSize, dark: Bool, overview: Bool = false) {
         let app = NSApplication.shared
         app.setActivationPolicy(.prohibited)
         Task { @MainActor in
@@ -52,7 +52,9 @@ enum DockerRenderer {
             store.sidebar = .docker
             await store.load()
             await store.loadDocker()
-            let host = NSHostingView(rootView: DockerView().environment(store).frame(width: size.width, height: size.height))
+            if overview { await store.loadOverview() }
+            let root = overview ? AnyView(OverviewView()) : AnyView(DockerView())
+            let host = NSHostingView(rootView: root.environment(store).frame(width: size.width, height: size.height))
             host.frame = CGRect(origin: .zero, size: size)
             let win = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
             win.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)

@@ -13,6 +13,7 @@ First public release.
 - Docker: every container's state, health, CPU/memory and published ports as links, grouped by Compose
   project and linked to its repo; start/stop/restart and logs on the host; alerts when one crashes or turns
   unhealthy.
+- Overview home screen (web and Mac) with one ranked "needs attention" list across everything.
 - Phone page (`/m`) and Tailscale setup with QR codes; Claude desktop sessions get Remote Control links.
 - MCP server for agents (Hermes Agent, Claude Code).
 - Multiple machines: each runs its own fltdck; a primary shows everyone's repos.

@@ -142,14 +142,90 @@ struct ClaudeCodeSettings: View {
 
 // MARK: - Hosts list (Claude Code → Sessions)
 
+/// What's still needed before fltdck can start Remote Control sessions, with the button that fixes it.
+struct RemoteReadinessBanner: View {
+    @Environment(Store.self) private var store
+    @State private var checking = false
+
+    var body: some View {
+        if let s = store.claudeSetup, !store.remoteReady {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).font(.title3)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title(s)).fontWeight(.semibold)
+                    Text(detail(s)).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 6) {
+                    action(s)
+                    Button(checking ? "Checking…" : "Check Again") { recheck() }.controlSize(.small).disabled(checking)
+                }
+            }
+            .padding(12)
+            .background(Color.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+        }
+    }
+
+    private func title(_ s: ClaudeSetup) -> String {
+        if !s.installed { return "Install the Claude Code CLI to start remote sessions" }
+        if s.eligible != true { return "Sign in the Claude Code CLI to start remote sessions" }
+        return "One last step: accept Remote Control once"
+    }
+
+    private func detail(_ s: ClaudeSetup) -> String {
+        if !s.installed { return "fltdck starts remote sessions with the terminal `claude` command, which isn't installed on this Mac." }
+        if s.eligible != true {
+            return "Your Claude desktop app is signed in, but the terminal `claude` command isn't (it has its own sign-in). "
+                + "Sign In… opens Terminal and finishes in your browser with your claude.ai account."
+        }
+        return "Opens Terminal running `claude remote-control`: answer “y”, and when a session link appears press Ctrl+C."
+    }
+
+    @ViewBuilder private func action(_ s: ClaudeSetup) -> some View {
+        let folder = store.rows.first { $0.bucket == .cloned }?.clones.first?.path
+        if !s.installed {
+            Button("Install…") {
+                run(s.installCommands["native"] ?? "curl -fsSL https://claude.ai/install.sh | bash", nil, "Install Claude Code")
+            }.buttonStyle(.borderedProminent)
+        } else if s.eligible != true {
+            Button("Sign In…") { run("claude auth login", folder, "Sign in to Claude Code") }.buttonStyle(.borderedProminent)
+        } else {
+            Button("Accept…") { run("claude remote-control", folder, "Accept Remote Control") }.buttonStyle(.borderedProminent)
+        }
+    }
+
+    private func run(_ cmd: String, _ folder: String?, _ title: String) {
+        TerminalRunner.run(cmd, in: folder, title: title,
+                           after: "When it's done, close this window; fltdck notices on its own.")
+        checking = true
+        Task {
+            for _ in 0..<40 {   // keep checking while the user works in Terminal
+                try? await Task.sleep(for: .seconds(5))
+                if let s = try? await store.client.claudeSetup(refresh: true) { store.claudeSetup = s }
+                if store.remoteReady { break }
+            }
+            checking = false
+        }
+    }
+
+    private func recheck() {
+        checking = true
+        Task {
+            if let s = try? await store.client.claudeSetup(refresh: true) { store.claudeSetup = s }
+            checking = false
+        }
+    }
+}
+
 struct RemoteHostsSection: View {
     @Environment(Store.self) private var store
 
     var body: some View {
         Section {
+            RemoteReadinessBanner()
             if store.remoteHosts.isEmpty {
                 HStack {
-                    Text("No hosts yet. A host is a `claude remote-control` server for one folder that fltdck keeps running and reconnects when it drops.")
+                    Text("No remote sessions yet. Start one in a repo, then open its link or QR code on your phone. fltdck keeps it running and reconnects it when it drops.")
                         .font(.callout).foregroundStyle(.secondary)
                     Spacer()
                 }
@@ -157,13 +233,16 @@ struct RemoteHostsSection: View {
             ForEach(store.remoteHosts) { RemoteHostRow(host: $0) }
         } header: {
             HStack {
-                Text("Remote Control hosts")
+                Text("Remote Control sessions")
                 Spacer()
-                Button("New Host…") {
+                Button("Start Remote Session…") {
                     let first = store.rows.first { $0.bucket == .cloned }?.clones.first?.path
                     store.hostDraft = HostDraft(path: first ?? NSHomeDirectory())
                 }
                 .controlSize(.small)
+                .disabled(store.claudeSetup != nil && !store.remoteReady)
+                .help(store.remoteReady ? "Start a Remote Control session in a repo, then open it on your phone"
+                                        : "Finish the step shown below first")
                 SettingsLink { Text("Setup…") }.controlSize(.small)
             }
         }

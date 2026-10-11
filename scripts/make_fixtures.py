@@ -47,6 +47,7 @@ def main():
 
     write("snapshot.json", c.get("/api/snapshot").json())
     write("docker.json", c.get("/api/docker").json())
+    write("overview.json", c.get("/api/overview").json())
 
     # a second machine reporting in (Windows paths)
     key = c.post("/api/federation/machines", json={"name": "Windows PC"}).json()["yaml"].split("key: ")[1].split("\n")[0]

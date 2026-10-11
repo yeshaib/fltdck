@@ -3,6 +3,7 @@ import Observation
 import SwiftUI
 
 enum SidebarItem: Hashable {
+    case overview
     case all, cloned, notCloned, localOnly, dirty, behind
     case claude
     case usage
@@ -32,8 +33,12 @@ final class Store {
     /// Live Claude Code sessions; polled more often than the snapshot since busy/idle changes quickly.
     var claude: ClaudeInfo?
     var remoteHosts: [RemoteHost] = []
+    /// Whether this Mac can start Remote Control sessions (CLI installed, signed in, accepted once).
+    var claudeSetup: ClaudeSetup?
     var github: GitHubActivityResponse?
     var docker: DockerOverview?
+    var overview: Overview?
+    var overviewError: String?
     /// Containers with an action in flight.
     var dockerBusy: Set<String> = []
     /// Folder for which the "New Remote Control host" sheet is open.
@@ -41,7 +46,7 @@ final class Store {
     var backupDraft: BackupDraft?
 
     // Filters
-    var sidebar: SidebarItem? = .all
+    var sidebar: SidebarItem? = .overview
     var search = ""
     var hideArchived = false
     var hideForks = false
@@ -81,7 +86,7 @@ final class Store {
         let q = search.trimmingCharacters(in: .whitespaces).lowercased()
         return rows.filter { r in
             switch sidebar ?? .all {
-            case .all, .claude, .pulls, .usage, .cleanup, .machine, .docker: break
+            case .all, .overview, .claude, .pulls, .usage, .cleanup, .machine, .docker: break
             case .cloned: if r.bucket != .cloned { return false }
             case .notCloned: if r.bucket != .notCloned { return false }
             case .localOnly: if r.bucket != .localOnly { return false }
@@ -116,6 +121,7 @@ final class Store {
             while !Task.isCancelled {
                 await self?.load()
                 await self?.loadGitHub()
+                await self?.loadOverview()
                 try? await Task.sleep(for: .seconds(60))
             }
         }
@@ -148,6 +154,11 @@ final class Store {
 
     func loadHosts() async {
         if let r = try? await client.remoteHosts() { remoteHosts = r.hosts }
+        if let s = try? await client.claudeSetup() { claudeSetup = s }   // cached for a minute by the service
+    }
+
+    var remoteReady: Bool {
+        claudeSetup.map { $0.installed && $0.eligible == true && $0.remoteControlConfirmed } ?? false
     }
 
     func host(forPath path: String) -> RemoteHost? {
@@ -284,6 +295,7 @@ final class Store {
         case .claude: return claude?.available == true ? liveClaude.count : nil
         case .pulls: return github.map { _ in reviewsWaiting + failingBuilds.count }
         case .usage, .cleanup: return nil
+        case .overview: return overview?.attention.count
         case .docker: return docker?.available == true ? docker!.summary.running : nil
         case .machine(let n): return snapshot?.machines?.first { $0.name == n }?.repos
         }

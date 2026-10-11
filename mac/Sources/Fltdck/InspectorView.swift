@@ -198,7 +198,7 @@ struct CloneCard: View {
                     }
                 } else {
                     Button { store.hostDraft = HostDraft(path: clone.path) } label: {
-                        Label("Start Remote Control Host…", systemImage: "antenna.radiowaves.left.and.right")
+                        Label("Start Remote Session…", systemImage: "antenna.radiowaves.left.and.right")
                     }
                     .controlSize(.small)
                 }

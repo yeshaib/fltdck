@@ -140,7 +140,7 @@ struct AppStatusPill: View {
 }
 
 /// Rounded card surface used across the dashboard.
-private struct CardStyle: ViewModifier {
+struct CardStyle: ViewModifier {
     var selected = false
     func body(content: Content) -> some View {
         content
@@ -151,7 +151,7 @@ private struct CardStyle: ViewModifier {
     }
 }
 
-private extension View {
+extension View {
     func card(selected: Bool = false) -> some View { modifier(CardStyle(selected: selected)) }
 }
 
@@ -306,7 +306,7 @@ private struct DockerStats: View {
     }
 }
 
-private struct StatCard: View {
+struct StatCard: View {
     let icon: String
     let tint: Color
     let value: String

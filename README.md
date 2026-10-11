@@ -89,12 +89,17 @@ After editing: `fltdck service restart`.
 
 ## Using it
 
-- **Web dashboard** (all OSes, phones too): tabs for Repos, Claude, GitHub, Docker, Machines and Settings. Controls that
+- **Overview** (the home screen, web and Mac): one ranked list of what needs you (Claude sessions waiting, failing
+  builds, reviews, crashed containers, repos not backed up or unpushed), Claude sessions with Open buttons and token
+  usage, Docker, builds, a 13-week commit heatmap and your machines.
+- **Web dashboard** (all OSes, phones too): tabs for Overview, Repos, Claude, GitHub, Docker, Machines and Settings. Controls that
   act on the computer (Remote Control hosts, backups, cleanup, setup) only appear when you open the page on that
   computer itself.
 - **macOS app:** sidebar with buckets, PRs & builds, Claude sessions, usage and cleanup; a menu bar item with what
   needs you; **Display → Ambient Dashboard** puts a rotating status board on a second screen.
-- **Remote Control:** Settings → Claude Code walks through installing the Claude Code CLI, signing in and accepting
+- **Remote Control:** sessions in the Claude desktop app get an Open link and QR code. To *start* a session from
+  fltdck, the terminal `claude` CLI must be signed in (it has its own sign-in); fltdck shows a Sign In button where
+  you start sessions until it is. Settings → Claude Code walks through installing the Claude Code CLI, signing in and accepting
   Remote Control once. Then start a host on any repo; fltdck keeps it running and restarts it when it drops
   (server mode exits after ~10 minutes offline). Open the host's link or QR code on your phone.
 - **Docker:** the Docker tab (web) or Containers (Mac app) lists every container, grouped by Compose project.

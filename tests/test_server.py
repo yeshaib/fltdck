@@ -179,3 +179,16 @@ def test_phone_page_and_glance(tmp_path, monkeypatch):
     links = local.get("/api/phone").json()["links"]
     assert links["tailscale"] == "http://mac.tail1.ts.net:3583/m?token=t" and links["lan"].endswith(":3583/m?token=t")
     assert TestClient(app, client=("192.168.1.9", 1), headers={"X-Token": "t"}).get("/api/glance").status_code == 200
+
+
+def test_overview_ranks_attention(tmp_path):
+    snap = {**SNAP, "rows": [{"key": "me/a", "name": "a", "bucket": "local_only", "clones": [
+        {"path": "/c/a", "name": "a", "remotes": {}, "last_commit_date": None, "dirty": 3}]}],
+        "summary": {"github_total": 1, "cloned": 0}}
+    cache = tmp_path / "snap.json"
+    cache.write_text(json.dumps(snap), encoding="utf-8")
+    app = create_app(Config(scan_roots=[tmp_path], cache_path=cache, claude_dir=tmp_path / "c", docker={"enabled": False}))
+    o = TestClient(app, client=("127.0.0.1", 1)).get("/api/overview").json()
+    assert set(o) >= {"attention", "claude", "docker", "github", "activity", "machines", "summary"}
+    assert o["attention"][0]["kind"] == "repo" and o["attention"][0]["severity"] == 0
+    assert o["docker"] is None and o["github"]["watched"] == 0

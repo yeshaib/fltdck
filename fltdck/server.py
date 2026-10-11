@@ -468,6 +468,68 @@ def create_app(cfg: Config | None = None) -> FastAPI:
             "docker": dk_view,
         }
 
+    @app.get("/api/overview")
+    def overview():
+        """The home screen: what needs you across repos, builds, reviews, Docker and Claude, plus the big picture."""
+        snap = state.snapshot or {}
+        rows = snap.get("rows", [])
+        info = read_claude()
+        act = gh_state.get("activity") or {}
+        items: list[dict] = []
+        for s in info.get("sessions", []):
+            if s.get("status") != "busy":
+                items.append({"kind": "claude", "severity": 1, "title": s.get("name") or Path(s.get("cwd") or "").name,
+                              "detail": "Claude is waiting for you", "since": s.get("status_since"),
+                              "url": s.get("remote_url"), "repo_key": s.get("repo_key")})
+        for b in act.get("builds", []):
+            if b.get("state") in ("FAILURE", "ERROR"):
+                bad = [c for c in b.get("checks", []) if c.get("state") in ("FAILURE", "ERROR")]
+                items.append({"kind": "build", "severity": 0, "title": b["repo"].split("/")[-1],
+                              "detail": "Build failing" + (f": {', '.join(c['name'] for c in bad[:2])}" if bad else ""),
+                              "url": next((c.get("url") for c in bad if c.get("url")), b.get("url"))})
+        for p in act.get("reviews", []):
+            items.append({"kind": "review", "severity": 1, "title": p["title"],
+                          "detail": f"Review requested · {p['repo'].split('/')[-1]} #{p['number']}", "url": p["url"]})
+        dk_view = None
+        if dk_enabled:
+            o = dk.overview()
+            apps = docker.app_summaries(o) if o["available"] else []
+            for a_ in apps:
+                if a_["problem"]:
+                    items.append({"kind": "docker", "severity": 0, "title": a_["name"],
+                                  "detail": f"Docker app {a_['status']}", "repo_key": a_.get("repo_key")})
+            dk_view = {"available": o["available"], "status": o["status"], "message": o["message"],
+                       "summary": o["summary"], "totals": o.get("totals"), "history": (o.get("history") or [])[-60:],
+                       "apps": apps}
+        for g in insights.attention_by_repo(rows):
+            items.append({"kind": "repo", "severity": min(3, g["severity"] + 1) if g["severity"] else 0,
+                          "title": g["repo"], "detail": g["detail"], "repo_key": g["row_key"], "path": g["path"]})
+        items.sort(key=lambda i: i["severity"])
+        usage = None
+        if cfg.claude_enabled:
+            try:
+                u = usage_index.summary(repo_label)
+                usage = {k: u.get(k) for k in ("today", "week", "month")} | {"daily": (u.get("daily") or [])[-14:]}
+            except Exception:  # usage is a nice-to-have on this screen
+                usage = None
+        a = snap.get("activity") or {}
+        return {
+            "machine": registry.self_name, "generated_at": snap.get("generated_at"), "summary": snap.get("summary") or {},
+            "attention": items,
+            "claude": {"available": info.get("available", False), "usage": usage,
+                       "sessions": [{k: x.get(k) for k in ("name", "cwd", "status", "status_since", "remote_control",
+                                                              "remote_url", "repo_key")} for x in info.get("sessions", [])]},
+            "docker": dk_view,
+            "github": {"fetched_at": act.get("fetched_at"), "watched": len(watch.repos),
+                       "builds": [{"repo": b["repo"], "state": b.get("state"), "url": b.get("url"),
+                                   "commit_title": b.get("commit_title")} for b in act.get("builds", [])],
+                       "reviews": act.get("reviews", []), "mine": act.get("mine", []),
+                       "error": (gh_state.get("error") or {}).get("message") if isinstance(gh_state.get("error"), dict) else gh_state.get("error")},
+            "activity": {k: a.get(k) for k in ("today", "week", "prev_week", "month", "streak", "active_days_30")}
+                        | {"days": a.get("days") or [], "repos": (a.get("repos") or [])[:5]},
+            "machines": registry.machines(),
+        }
+
     @app.get("/api/phone")
     def phone_links(request: Request, refresh: bool = False):
         """Links (with the token, for a QR code) that open fltdck on a phone. Shown only on this computer."""

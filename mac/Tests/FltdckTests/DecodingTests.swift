@@ -43,6 +43,15 @@ final class DecodingTests: XCTestCase {
         XCTAssertEqual(Set(d.projects.compactMap(\.name)), ["api", "web", "monitoring"])
     }
 
+    func testOverview() throws {
+        let o = try fixture("overview", as: Overview.self)
+        XCTAssertEqual(o.machine, "Studio Mac")
+        XCTAssertFalse(o.attention.isEmpty)
+        XCTAssertEqual(o.attention.map(\.severity), o.attention.map(\.severity).sorted())
+        XCTAssertEqual(o.docker?.apps.count, 6)
+        XCTAssertEqual(o.activity.days.count, 91)
+    }
+
     func testDateFormats() {
         XCTAssertNotNil(ISODate.parse("2026-09-23T03:39:59Z"))
         XCTAssertNotNil(ISODate.parse("2026-08-29T10:00:00-07:00"))

@@ -17,7 +17,9 @@ struct ContentView: View {
                 case .connecting where store.snapshot == nil:
                     ProgressView("Connecting to fltdck…")
                 default:
-                    if store.sidebar == .claude {
+                    if store.sidebar == .overview {
+                        OverviewView()
+                    } else if store.sidebar == .claude {
                         ClaudeSessionsView()
                     } else if store.sidebar == .pulls {
                         PullsAndBuildsView()
@@ -60,6 +62,7 @@ struct ContentView: View {
 
     private var title: String {
         switch store.sidebar ?? .all {
+        case .overview: "Overview"
         case .all: "All Repos"
         case .cloned: "Cloned"
         case .notCloned: "Not Cloned"
@@ -96,6 +99,8 @@ struct Sidebar: View {
     var body: some View {
         @Bindable var store = store
         List(selection: $store.sidebar) {
+            item(.overview, "Overview", "square.grid.2x2",
+                 tint: (store.overview?.urgent ?? 0) > 0 ? .red : (store.overview?.attention.isEmpty == false ? .orange : nil))
             Section("Repos") {
                 item(.all, "All", "square.stack.3d.up")
                 item(.cloned, "Cloned", "checkmark.circle")
