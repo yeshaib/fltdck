@@ -13,3 +13,10 @@ swift test --package-path mac    # macOS app tests
 - Test fixtures come from fictional demo data: `uv run python scripts/make_fixtures.py`. Never commit real
   snapshots, paths or tokens; `uv run python scripts/check_private_data.py` runs in CI.
 - Keep the web UI dependency-free (vanilla JS in `fltdck/static/index.html`).
+
+## Versions and releases
+
+The version is `<major>.<minor>.<commit count>`, e.g. `0.1.14`: `[tool.fltdck] version` in `pyproject.toml`
+holds `0.1`, and every commit adds one. `python3 scripts/project_version.py` prints the current version.
+To release, tag the commit with that version (`git tag v0.1.14 && git push --tags`); the release workflow checks
+that the tag matches. Bump `[tool.fltdck] version` (e.g. to `0.2`) for a new minor or major line.

@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1 (unreleased)
+
+Versions are `0.1.<commit count>` (e.g. 0.1.14): every commit gets the next number.
 
 First public release.
 

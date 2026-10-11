@@ -3,10 +3,19 @@ import json
 from fltdck import version
 
 
-def test_label():
-    assert version.label("0.1.0", "d4a0febdc92d") == "0.1.0+d4a0feb"
-    assert version.label("0.1.0", "d4a0feb", dirty=True) == "0.1.0+d4a0feb.dirty"
-    assert version.label("0.1.0", None) == "0.1.0"
+def test_checkout_version_is_numeric():
+    v = version.checkout_version()
+    assert v and all(p.isdigit() for p in v.split(".")) and len(v.split(".")) == 3
+    assert version.build_info()["label"] == version.build_info()["version"]
+
+
+def test_project_version_script_matches(tmp_path):
+    import subprocess
+    import sys
+    from pathlib import Path
+    root = Path(version.__file__).resolve().parent.parent
+    out = subprocess.run([sys.executable, str(root / "scripts" / "project_version.py")], capture_output=True, text=True).stdout.strip()
+    assert out == version.checkout_version()
 
 
 def test_parse_compare():
@@ -17,7 +26,7 @@ def test_parse_compare():
 
 def test_check_updates(monkeypatch):
     monkeypatch.setattr(version, "_info", {"version": "0.1.0", "commit": "abc1234", "commit_full": "abc1234ffff",
-                                           "dirty": False, "commit_date": None, "built_at": None, "label": "0.1.0+abc1234"})
+                                           "dirty": False, "commit_date": None, "built_at": None, "label": "0.1.0"})
     calls = []
 
     def gh(args, timeout=0):

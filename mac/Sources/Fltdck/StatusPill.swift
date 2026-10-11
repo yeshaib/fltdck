@@ -11,8 +11,8 @@ enum AppInfo {
         (Bundle.main.object(forInfoDictionaryKey: "FltdckCommit") as? String).flatMap { $0.isEmpty ? nil : $0 }
     }
 
-    /// "0.1.0+d4a0feb", matching what the service reports.
-    static var label: String { version + (commit.map { "+\($0)" } ?? "") }
+    /// Plain version number, e.g. "0.1.14" (major.minor + commit count), matching what the service reports.
+    static var label: String { version }
 
     /// CFBundleVersion is the build timestamp (yyyyMMddHHmm).
     static var buildDate: Date? {
@@ -59,8 +59,8 @@ extension Store {
     var versionMismatch: String? {
         guard let s = server, AppInfo.version != "dev" else { return nil }
         let base = { (c: String?) in c?.replacingOccurrences(of: ".dirty", with: "") }
-        if s.version != AppInfo.version { return s.label ?? s.version }
-        if let c = base(s.commit), let mine = base(AppInfo.commit), c != mine { return s.label ?? s.version }
+        if s.version != AppInfo.version { return s.version }
+        if let c = base(s.commit), let mine = base(AppInfo.commit), c != mine { return s.version }
         return nil
     }
 
@@ -105,7 +105,7 @@ struct StatusPill: View {
                 }
                 HStack(spacing: 6) {
                     if style == .ambient { Text("·").foregroundStyle(faint) }
-                    Text("v\(AppInfo.label) · \(AppInfo.buildLabel)")
+                    Text("v\(AppInfo.label)")
                         .foregroundStyle(faint)
                         .help(updateHelp)
                     if let note = store.updateNote {
@@ -131,8 +131,8 @@ struct StatusPill: View {
     }
 
     private var updateHelp: String {
-        var lines = ["App: fltdck \(AppInfo.label)"]
-        if let s = store.server { lines.append("Service: fltdck \(s.label ?? s.version)") }
+        var lines = ["App: fltdck \(AppInfo.label) (\(AppInfo.buildLabel)\(AppInfo.commit.map { ", commit \($0)" } ?? ""))"]
+        if let s = store.server { lines.append("Service: fltdck \(s.version)" + (s.commit.map { " (commit \($0))" } ?? "")) }
         switch store.server?.update?.status {
         case "behind": lines.append("GitHub has a newer build. Update: fltdck → Update fltdck…")
         case "latest": lines.append("Up to date with GitHub.")

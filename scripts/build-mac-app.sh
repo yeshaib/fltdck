@@ -16,13 +16,13 @@ PROJECT="$(cd "$(dirname "$0")/.." && pwd)"
 MAC="$PROJECT/mac"
 OUT="$PROJECT/build"
 APP="$OUT/fltdck.app"
-VERSION=$(grep -m1 '^version' "$PROJECT/pyproject.toml" | cut -d'"' -f2)
+VERSION=$(python3 "$PROJECT/scripts/project_version.py")   # e.g. 0.1.14: major.minor + commit count
 ARCHS=(--arch arm64 --arch x86_64)
 # The commit this build comes from (".dirty" when it includes uncommitted changes), shown in the app.
 COMMIT=$(git -C "$PROJECT" rev-parse --short=7 HEAD 2>/dev/null || true)
 [[ -n "$COMMIT" && -n "$(git -C "$PROJECT" status --porcelain --untracked-files=no 2>/dev/null)" ]] && COMMIT="$COMMIT.dirty"
 
-echo "==> Compiling fltdck $VERSION${COMMIT:++$COMMIT} (universal)"
+echo "==> Compiling fltdck $VERSION (universal, commit ${COMMIT:-unknown})"
 # Hide progress lines like "[3 / 7] Fltdck" (swift pads the slash with thin spaces).
 swift build --package-path "$MAC" -c release $ARCHS 2>&1 | grep -vE '^\[([0-9]|Planning)' || true
 BIN="$(swift build --package-path "$MAC" -c release $ARCHS --show-bin-path)/Fltdck"

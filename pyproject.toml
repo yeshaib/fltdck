@@ -1,6 +1,6 @@
 [project]
 name = "fltdck"
-version = "0.1.0"
+dynamic = ["version"]   # <[tool.fltdck] version>.<commit count>, e.g. 0.1.14 (hatch_build.py)
 description = "A flight deck for your code: GitHub repos vs. local clones, builds and PRs, Claude Code sessions and Remote Control, across all your machines."
 readme = "README.md"
 license = "MIT"
@@ -41,13 +41,18 @@ dev = ["httpx2>=2.13.1", "pytest>=8"]
 requires = ["hatchling>=1.26"]
 build-backend = "hatchling.build"
 
-[tool.hatch.build.hooks.custom]   # hatch_build.py: stamps the git commit into fltdck/_build.json
+[tool.fltdck]
+version = "0.1"   # major.minor; the third number is the commit count (scripts/project_version.py)
+
+[tool.hatch.metadata.hooks.custom]   # hatch_build.py: version = 0.1.<commit count>
+
+[tool.hatch.build.hooks.custom]   # hatch_build.py: stamps version and commit into fltdck/_build.json
 
 [tool.hatch.build.targets.wheel]
 packages = ["fltdck"]
 
 [tool.hatch.build.targets.sdist]
-include = ["fltdck", "tests", "hatch_build.py", "README.md", "LICENSE", "CHANGELOG.md"]
+include = ["fltdck", "tests", "hatch_build.py", "scripts/project_version.py", "README.md", "LICENSE", "CHANGELOG.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -483,8 +483,8 @@ function renderVersion(sv) {
     : u.status === "latest" ? "latest" : u.status === "unpushed" ? "local build" : "";
   b.hidden = false;
   b.className = "ver" + (u.status === "behind" ? " behind" : "");
-  b.innerHTML = `<span class="dot ${u.status === "behind" ? "d-warn" : u.status === "latest" ? "d-good" : "d-muted"}"></span>v${esc(SERVER.label || SERVER.version)}${state ? " · " + state : ""}`;
-  b.title = [`fltdck ${SERVER.label}`, SERVER.commit_date ? `commit from ${new Date(SERVER.commit_date).toLocaleString()}` : "",
+  b.innerHTML = `<span class="dot ${u.status === "behind" ? "d-warn" : u.status === "latest" ? "d-good" : "d-muted"}"></span>v${esc(SERVER.version)}${state ? " · " + state : ""}`;
+  b.title = [`fltdck ${SERVER.version}${SERVER.commit ? ` (commit ${SERVER.commit}${SERVER.dirty ? ", with local changes" : ""})` : ""}`, SERVER.commit_date ? `commit from ${new Date(SERVER.commit_date).toLocaleString()}` : "",
     u.status === "behind" ? "Update: uv tool upgrade fltdck (or reinstall from your checkout), then fltdck service restart" : "",
     u.status === "unpushed" ? "This commit isn't on GitHub yet" : "",
     u.checked_at ? `Checked GitHub ${ago(u.checked_at)} · click to check now` : "Click to check GitHub now"].filter(Boolean).join("\n");

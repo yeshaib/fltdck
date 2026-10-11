@@ -26,9 +26,16 @@ def _git(*args: str) -> str:
         return ""
 
 
-def label(version: str, commit: str | None, dirty: bool = False) -> str:
-    """0.1.0+d4a0feb (or +d4a0feb.dirty for a build with uncommitted changes)."""
-    return version + (f"+{commit[:7]}" + (".dirty" if dirty else "") if commit else "")
+def checkout_version() -> str | None:
+    """In a source checkout: <major>.<minor> from pyproject.toml plus the commit count, like the build does."""
+    import re
+    try:
+        text = (HERE.parent / "pyproject.toml").read_text(encoding="utf-8")
+    except OSError:
+        return None
+    m = re.search(r'^\[tool\.fltdck\][^\[]*?^version\s*=\s*"(\d+\.\d+)"', text, re.M | re.S)
+    n = _git("rev-list", "--count", "HEAD")
+    return f"{m.group(1)}.{n}" if m and n.isdigit() else None
 
 
 def build_info() -> dict:
@@ -46,6 +53,7 @@ def build_info() -> dict:
         if commit:
             info = {"commit": commit, "commit_date": _git("log", "-1", "--format=%cI"),
                     "dirty": bool(_git("status", "--porcelain", "--untracked-files=no")), "built_at": None}
+            v = checkout_version() or v
     if not info:
         try:
             info = json.loads((HERE / "_build.json").read_text(encoding="utf-8"))
@@ -54,7 +62,7 @@ def build_info() -> dict:
     commit = info.get("commit") or None
     _info = {"version": v, "commit": commit[:7] if commit else None, "commit_full": commit,
              "dirty": bool(info.get("dirty")), "commit_date": info.get("commit_date") or None,
-             "built_at": info.get("built_at"), "label": label(v, commit, bool(info.get("dirty")))}
+             "built_at": info.get("built_at"), "label": v}   # plain numbers, e.g. 0.1.14
     return _info
 
 
@@ -86,11 +94,15 @@ def check_updates(gh) -> dict:
             out["status"] = "unpushed" if "404" in msg or "No commit found" in msg else "unknown"
             out["error"] = None if out["status"] == "unpushed" else msg[:200]
     elif out["latest_release"]:
-        out["status"] = "latest" if out["latest_release"] == info["version"] else "behind"
+        out["status"] = "latest" if _numeric(out["latest_release"]) <= _numeric(info["version"]) else "behind"
     with _lock:
         _update.clear()
         _update.update(out)
     return out
+
+
+def _numeric(v: str | None) -> tuple:
+    return tuple(int(x) for x in (v or "0").split(".") if x.isdigit())
 
 
 def update_status() -> dict:

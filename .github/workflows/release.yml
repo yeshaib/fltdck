@@ -13,11 +13,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # version = 0.1.<commit count>
       - uses: astral-sh/setup-uv@v6
       - name: Version matches tag
         run: |
-          v=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)
-          [ "v$v" = "${GITHUB_REF_NAME}" ] || { echo "pyproject version $v != tag ${GITHUB_REF_NAME}"; exit 1; }
+          v=$(python3 scripts/project_version.py)
+          [ "v$v" = "${GITHUB_REF_NAME}" ] || { echo "This commit is version $v; tag it v$v (not ${GITHUB_REF_NAME})"; exit 1; }
       - run: uv sync && uv run pytest -q && uv run python scripts/check_private_data.py
       - run: uv build
       - uses: actions/upload-artifact@v4
@@ -40,6 +41,7 @@ jobs:
       MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}   # job level, so step `if:` can see it
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # version = 0.1.<commit count>
       - name: Import Developer ID certificate
         if: env.MACOS_CERT_P12 != ''
         env:
@@ -71,6 +73,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # version = 0.1.<commit count>
       - uses: actions/download-artifact@v4
         with: { path: artifacts/ }
       - name: Create release
