@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Monochrome mark (menu bar / single-color uses). Black on transparent; tint as needed. -->
+  <defs><clipPath id="d"><circle cx="32" cy="32" r="26"/></clipPath></defs>
+  <circle cx="32" cy="32" r="26" fill="none" stroke="#000" stroke-width="5"/>
+  <g clip-path="url(#d)" transform="rotate(-8 32 32)">
+    <rect x="-10" y="34" width="84" height="40" fill="#000" opacity=".35"/>
+  </g>
+  <path d="M15 35 H26 L32 29 L38 35 H49" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

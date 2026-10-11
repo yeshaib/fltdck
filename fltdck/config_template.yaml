@@ -1,0 +1,57 @@
+# fltdck configuration. Created on first run; edit freely.
+# Paths may use ~. Relative paths resolve against this file's folder.
+# After editing, restart the service:  fltdck service restart
+
+# Folders searched for git repos. Missing folders are skipped.
+scan_roots:
+__SCAN_ROOTS__
+
+# How many levels below each root to look for repos (root/a/b/c/d = depth 4).
+max_depth: 4
+
+# Folder names never entered. Hidden folders are always skipped.
+skip_dirs: [node_modules, .venv, venv, Library, __pycache__, bin, obj, AppData]
+
+# Default target folder when cloning (defaults to the first scan root).
+clone_root: null
+
+# Parallel git processes.
+workers: 12
+
+# Scan cache location (default: the data folder shown by `fltdck config path`).
+cache_path: null
+
+server:
+  # 127.0.0.1 = this computer only. To open the dashboard from other devices use 0.0.0.0,
+  # and set a token: fltdck refuses to listen on the network without one.
+  host: 127.0.0.1
+  port: 3583
+  token: null
+
+claude:
+  # Read Claude Code sessions from ~/.claude (metadata only, never chat content).
+  enabled: true
+  dir: ~/.claude
+  cli: null                 # path to `claude` if it isn't found automatically
+
+integrations:
+  scan_every_minutes: 15    # background rescans so events fire with no UI open (0 = off)
+  github_poll_minutes: 5    # PRs / builds for watched repos
+  claude_min_busy_seconds: 30
+  digest_time: null         # e.g. "08:30" for a daily summary event
+  webhooks: []              # see README → Integrations
+
+docker:
+  # Show this machine's Docker containers (state, health, links to published ports).
+  enabled: true
+  cli: null                 # path to `docker` if it isn't found automatically
+  poll_seconds: 30          # CPU/memory and crash/unhealthy alerts
+  # Start/stop/restart are allowed only from this computer. Set true to also allow them from other
+  # devices that have the token (logs always stay local: they can contain secrets).
+  remote_actions: false
+
+# Report this machine's repos to a primary fltdck (see README → Multiple machines).
+# federation:
+#   machine: "Laptop"
+#   primary: http://studio-mac.your-tailnet.ts.net:3583
+#   key: <from `fltdck federation add-machine` on the primary>

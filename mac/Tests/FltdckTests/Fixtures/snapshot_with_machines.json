@@ -1,0 +1,938 @@
+{
+ "job": {
+  "error": null,
+  "finished_at": null,
+  "kind": null,
+  "running": false,
+  "started_at": null
+ },
+ "server": {
+  "app": "fltdck",
+  "started_at": "2026-10-11T17:15:18+00:00",
+  "version": "0.1.0"
+ },
+ "snapshot": {
+  "activity": {
+   "active_days_30": 28,
+   "days": [
+    {
+     "date": "2026-07-13",
+     "n": 1
+    },
+    {
+     "date": "2026-07-14",
+     "n": 1
+    },
+    {
+     "date": "2026-07-15",
+     "n": 6
+    },
+    {
+     "date": "2026-07-16",
+     "n": 5
+    },
+    {
+     "date": "2026-07-17",
+     "n": 8
+    },
+    {
+     "date": "2026-07-18",
+     "n": 8
+    },
+    {
+     "date": "2026-07-19",
+     "n": 3
+    },
+    {
+     "date": "2026-07-20",
+     "n": 2
+    },
+    {
+     "date": "2026-07-21",
+     "n": 3
+    },
+    {
+     "date": "2026-07-22",
+     "n": 9
+    },
+    {
+     "date": "2026-07-23",
+     "n": 7
+    },
+    {
+     "date": "2026-07-24",
+     "n": 4
+    },
+    {
+     "date": "2026-07-25",
+     "n": 10
+    },
+    {
+     "date": "2026-07-26",
+     "n": 7
+    },
+    {
+     "date": "2026-07-27",
+     "n": 1
+    },
+    {
+     "date": "2026-07-28",
+     "n": 1
+    },
+    {
+     "date": "2026-07-29",
+     "n": 6
+    },
+    {
+     "date": "2026-07-30",
+     "n": 5
+    },
+    {
+     "date": "2026-07-31",
+     "n": 6
+    },
+    {
+     "date": "2026-08-01",
+     "n": 9
+    },
+    {
+     "date": "2026-08-02",
+     "n": 3
+    },
+    {
+     "date": "2026-08-03",
+     "n": 0
+    },
+    {
+     "date": "2026-08-04",
+     "n": 2
+    },
+    {
+     "date": "2026-08-05",
+     "n": 8
+    },
+    {
+     "date": "2026-08-06",
+     "n": 9
+    },
+    {
+     "date": "2026-08-07",
+     "n": 4
+    },
+    {
+     "date": "2026-08-08",
+     "n": 11
+    },
+    {
+     "date": "2026-08-09",
+     "n": 6
+    },
+    {
+     "date": "2026-08-10",
+     "n": 0
+    },
+    {
+     "date": "2026-08-11",
+     "n": 6
+    },
+    {
+     "date": "2026-08-12",
+     "n": 8
+    },
+    {
+     "date": "2026-08-13",
+     "n": 4
+    },
+    {
+     "date": "2026-08-14",
+     "n": 9
+    },
+    {
+     "date": "2026-08-15",
+     "n": 8
+    },
+    {
+     "date": "2026-08-16",
+     "n": 9
+    },
+    {
+     "date": "2026-08-17",
+     "n": 1
+    },
+    {
+     "date": "2026-08-18",
+     "n": 4
+    },
+    {
+     "date": "2026-08-19",
+     "n": 8
+    },
+    {
+     "date": "2026-08-20",
+     "n": 3
+    },
+    {
+     "date": "2026-08-21",
+     "n": 6
+    },
+    {
+     "date": "2026-08-22",
+     "n": 5
+    },
+    {
+     "date": "2026-08-23",
+     "n": 10
+    },
+    {
+     "date": "2026-08-24",
+     "n": 2
+    },
+    {
+     "date": "2026-08-25",
+     "n": 5
+    },
+    {
+     "date": "2026-08-26",
+     "n": 9
+    },
+    {
+     "date": "2026-08-27",
+     "n": 6
+    },
+    {
+     "date": "2026-08-28",
+     "n": 7
+    },
+    {
+     "date": "2026-08-29",
+     "n": 5
+    },
+    {
+     "date": "2026-08-30",
+     "n": 4
+    },
+    {
+     "date": "2026-08-31",
+     "n": 2
+    },
+    {
+     "date": "2026-09-01",
+     "n": 2
+    },
+    {
+     "date": "2026-09-02",
+     "n": 12
+    },
+    {
+     "date": "2026-09-03",
+     "n": 8
+    },
+    {
+     "date": "2026-09-04",
+     "n": 5
+    },
+    {
+     "date": "2026-09-05",
+     "n": 7
+    },
+    {
+     "date": "2026-09-06",
+     "n": 7
+    },
+    {
+     "date": "2026-09-07",
+     "n": 5
+    },
+    {
+     "date": "2026-09-08",
+     "n": 2
+    },
+    {
+     "date": "2026-09-09",
+     "n": 10
+    },
+    {
+     "date": "2026-09-10",
+     "n": 5
+    },
+    {
+     "date": "2026-09-11",
+     "n": 2
+    },
+    {
+     "date": "2026-09-12",
+     "n": 4
+    },
+    {
+     "date": "2026-09-13",
+     "n": 10
+    },
+    {
+     "date": "2026-09-14",
+     "n": 7
+    },
+    {
+     "date": "2026-09-15",
+     "n": 3
+    },
+    {
+     "date": "2026-09-16",
+     "n": 7
+    },
+    {
+     "date": "2026-09-17",
+     "n": 6
+    },
+    {
+     "date": "2026-09-18",
+     "n": 3
+    },
+    {
+     "date": "2026-09-19",
+     "n": 5
+    },
+    {
+     "date": "2026-09-20",
+     "n": 6
+    },
+    {
+     "date": "2026-09-21",
+     "n": 2
+    },
+    {
+     "date": "2026-09-22",
+     "n": 3
+    },
+    {
+     "date": "2026-09-23",
+     "n": 8
+    },
+    {
+     "date": "2026-09-24",
+     "n": 5
+    },
+    {
+     "date": "2026-09-25",
+     "n": 3
+    },
+    {
+     "date": "2026-09-26",
+     "n": 3
+    },
+    {
+     "date": "2026-09-27",
+     "n": 5
+    },
+    {
+     "date": "2026-09-28",
+     "n": 0
+    },
+    {
+     "date": "2026-09-29",
+     "n": 0
+    },
+    {
+     "date": "2026-09-30",
+     "n": 6
+    },
+    {
+     "date": "2026-10-01",
+     "n": 6
+    },
+    {
+     "date": "2026-10-02",
+     "n": 5
+    },
+    {
+     "date": "2026-10-03",
+     "n": 12
+    },
+    {
+     "date": "2026-10-04",
+     "n": 10
+    },
+    {
+     "date": "2026-10-05",
+     "n": 4
+    },
+    {
+     "date": "2026-10-06",
+     "n": 1
+    },
+    {
+     "date": "2026-10-07",
+     "n": 7
+    },
+    {
+     "date": "2026-10-08",
+     "n": 5
+    },
+    {
+     "date": "2026-10-09",
+     "n": 6
+    },
+    {
+     "date": "2026-10-10",
+     "n": 6
+    },
+    {
+     "date": "2026-10-11",
+     "n": 3
+    }
+   ],
+   "error": null,
+   "month": 151,
+   "prev_week": 39,
+   "repos": [
+    {
+     "d30": 53,
+     "d7": 8,
+     "key": "acme/api",
+     "last_day": "2026-10-11"
+    },
+    {
+     "d30": 39,
+     "d7": 10,
+     "key": "acme/web",
+     "last_day": "2026-10-09"
+    },
+    {
+     "d30": 22,
+     "d7": 4,
+     "key": "acme/mobile",
+     "last_day": "2026-10-09"
+    },
+    {
+     "d30": 16,
+     "d7": 5,
+     "key": "acme/infra",
+     "last_day": "2026-10-11"
+    },
+    {
+     "d30": 12,
+     "d7": 4,
+     "key": "acme/ml-experiments",
+     "last_day": "2026-10-10"
+    },
+    {
+     "d30": 9,
+     "d7": 1,
+     "key": "acme/design-system",
+     "last_day": "2026-10-06"
+    }
+   ],
+   "sources": {
+    "github": true,
+    "local": false
+   },
+   "streak": 12,
+   "today": 3,
+   "week": 32
+  },
+  "clone_root": "/Users/alex/code",
+  "generated_at": "2026-10-11T17:13:18+00:00",
+  "github_error": null,
+  "github_meta": {
+   "fetched_at": "2026-10-11T17:15:18+00:00",
+   "login": "alex",
+   "orgs": [
+    "acme"
+   ],
+   "warnings": []
+  },
+  "home": "/Users/alex",
+  "machine": "Studio Mac",
+  "machines": [
+   {
+    "added_at": "2026-10-11T17:15:18+00:00",
+    "dirty": 2,
+    "last_seen": "2026-10-11T17:15:18+00:00",
+    "name": "Windows PC",
+    "platform": "win32",
+    "repos": 6,
+    "stale": false,
+    "unpushed": 1,
+    "version": "0.1.0"
+   }
+  ],
+  "rows": [
+   {
+    "bucket": "cloned",
+    "clones": [
+     {
+      "ahead": 0,
+      "behind": 0,
+      "branch": "main",
+      "conflicts": 0,
+      "detached": false,
+      "dirty": 4,
+      "error": null,
+      "github_keys": [
+       "acme/api"
+      ],
+      "head": "3f9c2e1a7b",
+      "last_commit_date": "2026-10-11T14:51:18+00:00",
+      "last_commit_msg": "Add rate limiting to /v2/orders",
+      "modified": 3,
+      "name": "api",
+      "origin_url": "git@github.com:acme/api.git",
+      "path": "/Users/alex/code/api",
+      "remotes": {
+       "origin": "git@github.com:acme/api.git"
+      },
+      "untracked": 1,
+      "upstream": "origin/main",
+      "upstream_gone": false,
+      "worktree": false
+     }
+    ],
+    "elsewhere": [
+     {
+      "ahead": 0,
+      "behind": 0,
+      "branch": "main",
+      "conflicts": 0,
+      "detached": false,
+      "dirty": 4,
+      "head": "3f9c2e1a7b",
+      "last_commit_date": "2026-10-11T14:51:18+00:00",
+      "machine": "Windows PC",
+      "modified": 3,
+      "path": "C:\\Users\\alex\\code\\api",
+      "seen_at": "2026-10-11T17:15:18+00:00",
+      "stale": false,
+      "untracked": 1,
+      "upstream": "origin/main",
+      "upstream_gone": false,
+      "worktree": false
+     }
+    ],
+    "github": {
+     "defaultBranch": "main",
+     "description": "Public REST API and background workers",
+     "isArchived": false,
+     "isFork": false,
+     "isPrivate": true,
+     "nameWithOwner": "acme/api",
+     "pushedAt": "2026-10-11T12:27:18+00:00",
+     "sshUrl": "git@github.com:acme/api.git",
+     "updatedAt": "2026-10-11T12:27:18+00:00",
+     "url": "https://github.com/acme/api"
+    },
+    "key": "acme/api",
+    "name": "api",
+    "note": null,
+    "owner": "acme"
+   },
+   {
+    "bucket": "cloned",
+    "clones": [
+     {
+      "ahead": 0,
+      "behind": 0,
+      "branch": "main",
+      "conflicts": 0,
+      "detached": false,
+      "dirty": 0,
+      "error": null,
+      "github_keys": [
+       "acme/design-system"
+      ],
+      "head": "3f9c2e1a7b",
+      "last_commit_date": "2026-09-29T17:15:18+00:00",
+      "last_commit_msg": "Button: focus ring",
+      "modified": 0,
+      "name": "design-system",
+      "origin_url": "git@github.com:acme/design-system.git",
+      "path": "/Users/alex/code/design-system",
+      "remotes": {
+       "origin": "git@github.com:acme/design-system.git"
+      },
+      "untracked": 0,
+      "upstream": "origin/main",
+      "upstream_gone": false,
+      "worktree": false
+     }
+    ],
+    "elsewhere": [
+     {
+      "ahead": 0,
+      "behind": 0,
+      "branch": "main",
+      "conflicts": 0,
+      "detached": false,
+      "dirty": 0,
+      "head": "3f9c2e1a7b",
+      "last_commit_date": "2026-09-29T17:15:18+00:00",
+      "machine": "Windows PC",
+      "modified": 0,
+      "path": "C:\\Users\\alex\\code\\design-system",
+      "seen_at": "2026-10-11T17:15:18+00:00",
+      "stale": false,
+      "untracked": 0,
+      "upstream": "origin/main",
+      "upstream_gone": false,
+      "worktree": false
+     }
+    ],
+    "github": {
+     "defaultBranch": "main",
+     "description": "Shared UI components",
+     "isArchived": false,
+     "isFork": false,
+     "isPrivate": false,
+     "nameWithOwner": "acme/design-system",
+     "pushedAt": "2026-09-29T17:15:18+00:00",
+     "sshUrl": "git@github.com:acme/design-system.git",
+     "updatedAt": "2026-09-29T17:15:18+00:00",
+     "url": "https://github.com/acme/design-system"
+    },
+    "key": "acme/design-system",
+    "name": "design-system",
+    "note": null,
+    "owner": "acme"
+   },
+   {
+    "bucket": "not_cloned",
+    "clones": [],
+    "elsewhere": [],
+    "github": {
+     "defaultBranch": "main",
+     "description": "Product documentation",
+     "isArchived": false,
+     "isFork": false,
+     "isPrivate": false,
+     "nameWithOwner": "acme/docs",
+     "pushedAt": "2026-09-11T17:15:18+00:00",
+     "sshUrl": "git@github.com:acme/docs.git",
+     "updatedAt": "2026-09-11T17:15:18+00:00",
+     "url": "https://github.com/acme/docs"
+    },
+    "key": "acme/docs",
+    "name": "docs",
+    "note": null,
+    "owner": "acme"
+   },
+   {
+    "bucket": "not_cloned",
+    "clones": [],
+    "elsewhere": [],
+    "github": {
+     "defaultBranch": "main",
+     "description": "Fork of tiangolo/fastapi",
+     "isArchived": false,
+     "isFork": true,
+     "isPrivate": false,
+     "nameWithOwner": "acme/fastapi",
+     "pushedAt": "2026-03-25T17:15:18+00:00",
+     "sshUrl": "git@github.com:acme/fastapi.git",
+     "updatedAt": "2026-03-25T17:15:18+00:00",
+     "url": "https://github.com/acme/fastapi"
+    },
+    "key": "acme/fastapi",
+    "name": "fastapi",
+    "note": null,
+    "owner": "acme"
+   },
+   {
+    "bucket": "cloned",
+    "clones": [
+     {
+      "ahead": 0,
+      "behind": 0,
+      "branch": "feature/k8s-migration",
+      "conflicts": 0,
+      "detached": false,
+      "dirty": 0,
+      "error": null,
+      "github_keys": [
+       "acme/infra"
+      ],
+      "head": "3f9c2e1a7b",
+      "last_commit_date": "2026-10-02T17:15:18+00:00",
+      "last_commit_msg": "Move workers to k8s",
+      "modified": 0,
+      "name": "infra",
+      "origin_url": "git@github.com:acme/infra.git",
+      "path": "/Users/alex/code/infra",
+      "remotes": {
+       "origin": "git@github.com:acme/infra.git"
+      },
+      "untracked": 0,
+      "upstream": "origin/feature/k8s-migration",
+      "upstream_gone": false,
+      "worktree": false
+     }
+    ],
+    "elsewhere": [
+     {
+      "ahead": 0,
+      "behind": 0,
+      "branch": "feature/k8s-migration",
+      "conflicts": 0,
+      "detached": false,
+      "dirty": 0,
+      "head": "3f9c2e1a7b",
+      "last_commit_date": "2026-10-02T17:15:18+00:00",
+      "machine": "Windows PC",
+      "modified": 0,
+      "path": "C:\\Users\\alex\\code\\infra",
+      "seen_at": "2026-10-11T17:15:18+00:00",
+      "stale": false,
+      "untracked": 0,
+      "upstream": "origin/feature/k8s-migration",
+      "upstream_gone": false,
+      "worktree": false
+     }
+    ],
+    "github": {
+     "defaultBranch": "main",
+     "description": "Terraform and deploy scripts",
+     "isArchived": false,
+     "isFork": false,
+     "isPrivate": true,
+     "nameWithOwner": "acme/infra",
+     "pushedAt": "2026-10-02T17:15:18+00:00",
+     "sshUrl": "git@github.com:acme/infra.git",
+     "updatedAt": "2026-10-02T17:15:18+00:00",
+     "url": "https://github.com/acme/infra"
+    },
+    "key": "acme/infra",
+    "name": "infra",
+    "note": null,
+    "owner": "acme"
+   },
+   {
+    "bucket": "not_cloned",
+    "clones": [],
+    "elsewhere": [],
+    "github": {
+     "defaultBranch": "main",
+     "description": "Old customer portal (archived)",
+     "isArchived": true,
+     "isFork": false,
+     "isPrivate": true,
+     "nameWithOwner": "acme/legacy-portal",
+     "pushedAt": "2025-09-06T17:15:18+00:00",
+     "sshUrl": "git@github.com:acme/legacy-portal.git",
+     "updatedAt": "2025-09-06T17:15:18+00:00",
+     "url": "https://github.com/acme/legacy-portal"
+    },
+    "key": "acme/legacy-portal",
+    "name": "legacy-portal",
+    "note": null,
+    "owner": "acme"
+   },
+   {
+    "bucket": "not_cloned",
+    "clones": [],
+    "elsewhere": [],
+    "github": {
+     "defaultBranch": "main",
+     "description": "Model training notebooks",
+     "isArchived": false,
+     "isFork": false,
+     "isPrivate": true,
+     "nameWithOwner": "acme/ml-experiments",
+     "pushedAt": "2026-10-06T17:15:18+00:00",
+     "sshUrl": "git@github.com:acme/ml-experiments.git",
+     "updatedAt": "2026-10-06T17:15:18+00:00",
+     "url": "https://github.com/acme/ml-experiments"
+    },
+    "key": "acme/ml-experiments",
+    "name": "ml-experiments",
+    "note": null,
+    "owner": "acme"
+   },
+   {
+    "bucket": "cloned",
+    "clones": [
+     {
+      "ahead": 0,
+      "behind": 4,
+      "branch": "main",
+      "conflicts": 0,
+      "detached": false,
+      "dirty": 0,
+      "error": null,
+      "github_keys": [
+       "acme/mobile"
+      ],
+      "head": "3f9c2e1a7b",
+      "last_commit_date": "2026-10-05T17:15:18+00:00",
+      "last_commit_msg": "Bump build number",
+      "modified": 0,
+      "name": "mobile",
+      "origin_url": "git@github.com:acme/mobile.git",
+      "path": "/Users/alex/code/mobile",
+      "remotes": {
+       "origin": "git@github.com:acme/mobile.git"
+      },
+      "untracked": 0,
+      "upstream": "origin/main",
+      "upstream_gone": false,
+      "worktree": false
+     }
+    ],
+    "elsewhere": [
+     {
+      "ahead": 0,
+      "behind": 4,
+      "branch": "main",
+      "conflicts": 0,
+      "detached": false,
+      "dirty": 0,
+      "head": "3f9c2e1a7b",
+      "last_commit_date": "2026-10-05T17:15:18+00:00",
+      "machine": "Windows PC",
+      "modified": 0,
+      "path": "C:\\Users\\alex\\code\\mobile",
+      "seen_at": "2026-10-11T17:15:18+00:00",
+      "stale": false,
+      "untracked": 0,
+      "upstream": "origin/main",
+      "upstream_gone": false,
+      "worktree": false
+     }
+    ],
+    "github": {
+     "defaultBranch": "main",
+     "description": "iOS and Android app",
+     "isArchived": false,
+     "isFork": false,
+     "isPrivate": true,
+     "nameWithOwner": "acme/mobile",
+     "pushedAt": "2026-10-08T17:15:18+00:00",
+     "sshUrl": "git@github.com:acme/mobile.git",
+     "updatedAt": "2026-10-08T17:15:18+00:00",
+     "url": "https://github.com/acme/mobile"
+    },
+    "key": "acme/mobile",
+    "name": "mobile",
+    "note": null,
+    "owner": "acme"
+   },
+   {
+    "bucket": "cloned",
+    "clones": [
+     {
+      "ahead": 2,
+      "behind": 0,
+      "branch": "main",
+      "conflicts": 0,
+      "detached": false,
+      "dirty": 0,
+      "error": null,
+      "github_keys": [
+       "acme/web"
+      ],
+      "head": "3f9c2e1a7b",
+      "last_commit_date": "2026-10-11T05:15:18+00:00",
+      "last_commit_msg": "Checkout: show saved cards",
+      "modified": 0,
+      "name": "web",
+      "origin_url": "git@github.com:acme/web.git",
+      "path": "/Users/alex/code/web",
+      "remotes": {
+       "origin": "git@github.com:acme/web.git"
+      },
+      "untracked": 0,
+      "upstream": "origin/main",
+      "upstream_gone": false,
+      "worktree": false
+     }
+    ],
+    "elsewhere": [
+     {
+      "ahead": 2,
+      "behind": 0,
+      "branch": "main",
+      "conflicts": 0,
+      "detached": false,
+      "dirty": 0,
+      "head": "3f9c2e1a7b",
+      "last_commit_date": "2026-10-11T05:15:18+00:00",
+      "machine": "Windows PC",
+      "modified": 0,
+      "path": "C:\\Users\\alex\\code\\web",
+      "seen_at": "2026-10-11T17:15:18+00:00",
+      "stale": false,
+      "untracked": 0,
+      "upstream": "origin/main",
+      "upstream_gone": false,
+      "worktree": false
+     }
+    ],
+    "github": {
+     "defaultBranch": "main",
+     "description": "Customer web app",
+     "isArchived": false,
+     "isFork": false,
+     "isPrivate": true,
+     "nameWithOwner": "acme/web",
+     "pushedAt": "2026-10-10T17:15:18+00:00",
+     "sshUrl": "git@github.com:acme/web.git",
+     "updatedAt": "2026-10-10T17:15:18+00:00",
+     "url": "https://github.com/acme/web"
+    },
+    "key": "acme/web",
+    "name": "web",
+    "note": null,
+    "owner": "acme"
+   },
+   {
+    "bucket": "local_only",
+    "clones": [
+     {
+      "ahead": null,
+      "behind": null,
+      "branch": "main",
+      "conflicts": 0,
+      "detached": false,
+      "dirty": 14,
+      "error": null,
+      "github_keys": [],
+      "head": "3f9c2e1a7b",
+      "last_commit_date": "2026-09-21T17:15:18+00:00",
+      "last_commit_msg": "Spike: offline sync",
+      "modified": 0,
+      "name": "prototype",
+      "origin_url": null,
+      "path": "/Users/alex/code/prototype",
+      "remotes": {},
+      "untracked": 14,
+      "upstream": null,
+      "upstream_gone": false,
+      "worktree": false
+     }
+    ],
+    "elsewhere": [],
+    "github": null,
+    "key": "local:/Users/alex/code/prototype",
+    "name": "prototype",
+    "note": "No remote",
+    "owner": null
+   }
+  ],
+  "scan_roots": [
+   {
+    "exists": true,
+    "path": "/Users/alex/code"
+   }
+  ],
+  "summary": {
+   "ahead": 1,
+   "behind": 1,
+   "cloned": 5,
+   "dirty": 2,
+   "github_total": 9,
+   "local_only": 1,
+   "local_total": 6,
+   "not_cloned": 4
+  },
+  "timings": {
+   "local_s": 0.4,
+   "total_s": 3.1
+  }
+ }
+}

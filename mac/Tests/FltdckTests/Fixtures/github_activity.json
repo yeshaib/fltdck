@@ -1,0 +1,101 @@
+{
+ "activity": {
+  "builds": [
+   {
+    "branch": "main",
+    "checks": [
+     {
+      "name": "test",
+      "state": "FAILURE",
+      "url": "https://ci.example/1"
+     },
+     {
+      "name": "deploy/preview",
+      "state": "SUCCESS",
+      "url": null
+     }
+    ],
+    "commit_title": "Latest change",
+    "commit_url": "u",
+    "committed_at": "2026-09-29T10:00:00Z",
+    "repo": "acme/web",
+    "sha": "3f9c2e1a7b",
+    "state": "FAILURE",
+    "url": "https://github.com/acme/web"
+   },
+   {
+    "branch": "main",
+    "checks": [
+     {
+      "name": "test",
+      "state": "SUCCESS",
+      "url": "https://ci.example/1"
+     },
+     {
+      "name": "deploy/preview",
+      "state": "SUCCESS",
+      "url": null
+     }
+    ],
+    "commit_title": "Latest change",
+    "commit_url": "u",
+    "committed_at": "2026-09-29T10:00:00Z",
+    "repo": "acme/api",
+    "sha": "3f9c2e1a7b",
+    "state": "SUCCESS",
+    "url": "https://github.com/acme/api"
+   },
+   {
+    "branch": "main",
+    "checks": [],
+    "commit_title": "Latest change",
+    "commit_url": "u",
+    "committed_at": "2026-09-29T10:00:00Z",
+    "repo": "acme/mobile",
+    "sha": "3f9c2e1a7b",
+    "state": "NONE",
+    "url": "https://github.com/acme/mobile"
+   }
+  ],
+  "failing": 1,
+  "fetched_at": "2026-10-11T17:15:18+00:00",
+  "mine": [
+   {
+    "author": "alex",
+    "checks": "SUCCESS",
+    "created_at": "",
+    "draft": false,
+    "mergeable": "MERGEABLE",
+    "number": 7,
+    "repo": "acme/web",
+    "review_decision": "APPROVED",
+    "title": "Saved cards",
+    "updated_at": "",
+    "url": "https://github.com/acme/web/pull/7"
+   }
+  ],
+  "reviews": [
+   {
+    "author": "sam",
+    "created_at": "",
+    "draft": false,
+    "number": 42,
+    "repo": "acme/api",
+    "title": "Add retries to webhook sender",
+    "updated_at": "",
+    "url": "https://github.com/acme/api/pull/42"
+   }
+  ],
+  "watched": [
+   "acme/api",
+   "acme/web",
+   "acme/mobile"
+  ]
+ },
+ "error": null,
+ "watched": [
+  "acme/api",
+  "acme/web",
+  "acme/mobile"
+ ]
+}

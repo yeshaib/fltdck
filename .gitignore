@@ -1,0 +1,19 @@
+# Python / uv
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+dist/
+*.egg-info/
+
+# Swift / macOS app
+mac/.build/
+build/
+.DS_Store
+
+# Never commit local state or secrets
+.cache/
+config.yaml
+*.log
+telegram.json
+peers.json

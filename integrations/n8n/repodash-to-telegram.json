@@ -1,0 +1,83 @@
+{
+  "name": "fltdck → Telegram",
+  "nodes": [
+    {
+      "id": "a325c9b1-2077-47ce-9fed-b1f32628f5c2",
+      "name": "Setup notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        -260
+      ],
+      "parameters": {
+        "width": 380,
+        "height": 330,
+        "content": "## fltdck → Telegram\n\n1. **fltdck event** node: create a *Header Auth* credential named `fltdck token` with\n   name `X-Fltdck-Token` and the same value as `headers.X-Fltdck-Token` in fltdck `config.yaml`.\n2. **Send to Telegram**: pick your Telegram bot credential and set your chat ID.\n3. Activate the workflow, set `enabled: true` for the n8n webhook in fltdck `config.yaml`,\n   restart fltdck (`scripts/install.sh`), then use *Send test event* in the fltdck app.\n\nLow-priority events (behind, pushed elsewhere) arrive silently."
+      }
+    },
+    {
+      "id": "f190c743-324b-45e8-8e2b-152f012837bc",
+      "name": "fltdck event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "d7fd893b-2673-4df5-92ab-5e221910beab",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "fltdck",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "fltdck token"
+        }
+      }
+    },
+    {
+      "id": "4434eb73-cd86-4c74-9f02-59bf02d27df8",
+      "name": "Send to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $json.body.title }}\n\n{{ $json.body.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_notification": "={{ ['repo.behind', 'github.pushed_elsewhere'].includes($json.body.event) }}"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "fltdck event": {
+      "main": [
+        [
+          {
+            "node": "Send to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}

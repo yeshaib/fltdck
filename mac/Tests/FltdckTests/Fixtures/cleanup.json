@@ -1,0 +1,19 @@
+{
+ "repos": [
+  {
+   "branches": [
+    {
+     "deletable": true,
+     "last_commit": "2026-10-11T12:15:18-05:00",
+     "merged": true,
+     "name": "feature/done",
+     "upstream_gone": false
+    }
+   ],
+   "default_branch": "main",
+   "prunable": 0,
+   "repo": "/var/folders/hg/w53c2hhs2rqb6cjmd_w3mvpc0000gn/T/tmp0cx5cj0s/game",
+   "worktrees": []
+  }
+ ]
+}

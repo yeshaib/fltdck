@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1280px;height:640px;overflow:hidden;background:#0B1220;font-family:Inter, 'SF Pro Display', -apple-system, 'Segoe UI', system-ui, sans-serif;color:#E6EDF3}
+.wrap{position:relative;width:1280px;height:640px}
+.horizon{position:absolute;left:0;right:0;top:575px;height:3px;background:linear-gradient(90deg,transparent,#E2E8F0 30%,#E2E8F0 70%,transparent);opacity:.18;transform:rotate(-2.2deg)}
+.glow{position:absolute;left:-200px;top:-260px;width:900px;height:650px;background:radial-gradient(closest-side,#3B82F655,transparent)}
+.icon{position:absolute;left:96px;top:170px;width:300px;height:300px;border-radius:70px;box-shadow:0 0 0 2px #22304A,0 24px 60px rgba(0,0,0,.55),0 0 80px rgba(59,130,246,.18)}
+.text{position:absolute;left:448px;top:190px}
+h1{margin:0;font-size:150px;font-weight:800;letter-spacing:-6px;line-height:1}
+p{margin:22px 0 0;font-size:40px;font-weight:500;color:#94A3B8;letter-spacing:-.3px}
+.chips{position:absolute;left:452px;top:452px;display:flex;gap:14px}
+.chip{font-size:24px;font-weight:600;padding:10px 20px;border-radius:999px;background:#1E293B;color:#CBD5E1;border:1px solid #334155}
+.chip b{color:#F59E0B}
+</style></head><body><div class="wrap"><div class="glow"></div><div class="horizon"></div>
+<svg class="icon" viewBox="0 0 1024 1024"><defs>
+    <clipPath id="dial"><circle cx="512" cy="512" r="348"/></clipPath>
+  </defs>
+  <rect width="1024" height="1024" rx="225" fill="#0B1220"/>
+  <g clip-path="url(#dial)">
+    <g transform="rotate(-8 512 512)">
+      <rect x="-300" y="-300" width="1624" height="832" fill="#3B82F6"/>
+      <rect x="-300" y="532" width="1624" height="900" fill="#1E293B"/>
+      <rect x="-300" y="522" width="1624" height="20" fill="#E2E8F0"/>
+      <!-- pitch ladder -->
+      <rect x="452" y="440" width="120" height="12" rx="6" fill="#DBEAFE" opacity=".75"/>
+      <rect x="472" y="362" width="80" height="12" rx="6" fill="#DBEAFE" opacity=".55"/>
+      <rect x="472" y="612" width="80" height="12" rx="6" fill="#94A3B8" opacity=".45"/>
+    </g>
+  </g>
+  <circle cx="512" cy="512" r="348" fill="none" stroke="#334155" stroke-width="30"/>
+  <!-- bank pointer -->
+  <path d="M512 186 L490 222 H534 Z" fill="#E2E8F0"/>
+  <!-- aircraft symbol (the "you are here" marker) -->
+  <path d="M287 532 H440 L512 471 L584 532 H737" fill="none" stroke="#F59E0B" stroke-width="52"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="512" cy="532" r="30" fill="#F59E0B"/>
+</svg>
+<div class="text"><h1>fltdck</h1><p>A flight deck for your code</p></div>
+<div class="chips"><span class="chip">Repos</span><span class="chip">Builds &amp; PRs</span><span class="chip">Claude Code</span><span class="chip"><b>●</b> Machines</span></div>
+</div></body></html>

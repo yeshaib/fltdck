@@ -1,0 +1,19 @@
+# Changelog
+
+## 0.1.0 (unreleased)
+
+First public release.
+
+- Dashboard of GitHub repos vs. local clones across Windows, macOS and Linux: cloned / not cloned / local-only,
+  uncommitted and unpushed work, ahead/behind, one-click clone and **backup to a new private GitHub repo**.
+- PRs, review requests and build status (GitHub Actions, Xcode Cloud, any check provider) for repos you watch.
+- Claude Code: live sessions, Remote Control status and supervised `claude remote-control` hosts that reconnect,
+  token usage per repo, and cleanup of leftover worktrees and merged branches.
+- Events to macOS notifications, webhooks (n8n) and Telegram (with action buttons and commands); daily digest.
+- Docker: every container's state, health, CPU/memory and published ports as links, grouped by Compose
+  project and linked to its repo; start/stop/restart and logs on the host; alerts when one crashes or turns
+  unhealthy.
+- MCP server for agents (Hermes Agent, Claude Code).
+- Multiple machines: each runs its own fltdck; a primary shows everyone's repos.
+- Web dashboard for every OS, native macOS app with menu bar item and an ambient display mode.
+- `fltdck service install` for launchd, systemd and Task Scheduler; `fltdck doctor`; `fltdck demo`.

@@ -1,0 +1,163 @@
+{
+ "added_at": "2026-10-11T17:15:18+00:00",
+ "dirty": 2,
+ "generated_at": "2026-10-11T17:13:18+00:00",
+ "last_seen": "2026-10-11T17:15:18+00:00",
+ "name": "Windows PC",
+ "platform": "win32",
+ "repos": [
+  {
+   "bucket": "cloned",
+   "clones": [
+    {
+     "ahead": 0,
+     "behind": 0,
+     "branch": "main",
+     "conflicts": 0,
+     "detached": false,
+     "dirty": 4,
+     "head": "3f9c2e1a7b",
+     "last_commit_date": "2026-10-11T14:51:18+00:00",
+     "modified": 3,
+     "path": "C:\\Users\\alex\\code\\api",
+     "untracked": 1,
+     "upstream": "origin/main",
+     "upstream_gone": false,
+     "worktree": false
+    }
+   ],
+   "key": "acme/api",
+   "name": "api",
+   "name_with_owner": "acme/api",
+   "owner": "acme"
+  },
+  {
+   "bucket": "cloned",
+   "clones": [
+    {
+     "ahead": 0,
+     "behind": 0,
+     "branch": "main",
+     "conflicts": 0,
+     "detached": false,
+     "dirty": 0,
+     "head": "3f9c2e1a7b",
+     "last_commit_date": "2026-09-29T17:15:18+00:00",
+     "modified": 0,
+     "path": "C:\\Users\\alex\\code\\design-system",
+     "untracked": 0,
+     "upstream": "origin/main",
+     "upstream_gone": false,
+     "worktree": false
+    }
+   ],
+   "key": "acme/design-system",
+   "name": "design-system",
+   "name_with_owner": "acme/design-system",
+   "owner": "acme"
+  },
+  {
+   "bucket": "cloned",
+   "clones": [
+    {
+     "ahead": 0,
+     "behind": 0,
+     "branch": "feature/k8s-migration",
+     "conflicts": 0,
+     "detached": false,
+     "dirty": 0,
+     "head": "3f9c2e1a7b",
+     "last_commit_date": "2026-10-02T17:15:18+00:00",
+     "modified": 0,
+     "path": "C:\\Users\\alex\\code\\infra",
+     "untracked": 0,
+     "upstream": "origin/feature/k8s-migration",
+     "upstream_gone": false,
+     "worktree": false
+    }
+   ],
+   "key": "acme/infra",
+   "name": "infra",
+   "name_with_owner": "acme/infra",
+   "owner": "acme"
+  },
+  {
+   "bucket": "cloned",
+   "clones": [
+    {
+     "ahead": 0,
+     "behind": 4,
+     "branch": "main",
+     "conflicts": 0,
+     "detached": false,
+     "dirty": 0,
+     "head": "3f9c2e1a7b",
+     "last_commit_date": "2026-10-05T17:15:18+00:00",
+     "modified": 0,
+     "path": "C:\\Users\\alex\\code\\mobile",
+     "untracked": 0,
+     "upstream": "origin/main",
+     "upstream_gone": false,
+     "worktree": false
+    }
+   ],
+   "key": "acme/mobile",
+   "name": "mobile",
+   "name_with_owner": "acme/mobile",
+   "owner": "acme"
+  },
+  {
+   "bucket": "cloned",
+   "clones": [
+    {
+     "ahead": 2,
+     "behind": 0,
+     "branch": "main",
+     "conflicts": 0,
+     "detached": false,
+     "dirty": 0,
+     "head": "3f9c2e1a7b",
+     "last_commit_date": "2026-10-11T05:15:18+00:00",
+     "modified": 0,
+     "path": "C:\\Users\\alex\\code\\web",
+     "untracked": 0,
+     "upstream": "origin/main",
+     "upstream_gone": false,
+     "worktree": false
+    }
+   ],
+   "key": "acme/web",
+   "name": "web",
+   "name_with_owner": "acme/web",
+   "owner": "acme"
+  },
+  {
+   "bucket": "local_only",
+   "clones": [
+    {
+     "ahead": null,
+     "behind": null,
+     "branch": "main",
+     "conflicts": 0,
+     "detached": false,
+     "dirty": 14,
+     "head": "3f9c2e1a7b",
+     "last_commit_date": "2026-09-21T17:15:18+00:00",
+     "modified": 0,
+     "path": "C:\\Users\\alex\\code\\prototype",
+     "untracked": 14,
+     "upstream": null,
+     "upstream_gone": false,
+     "worktree": false
+    }
+   ],
+   "key": "local:C:\\Users\\alex/code/prototype",
+   "name": "prototype",
+   "name_with_owner": null,
+   "owner": null
+  }
+ ],
+ "stale": false,
+ "unpushed": 1,
+ "version": "0.1.0"
+}

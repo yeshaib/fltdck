@@ -1,0 +1,1396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fltdck</title>
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0B1220">
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #fff; --panel-2: #f0f2f5; --border: #e1e4e8; --text: #1f2328;
+    --muted: #656d76; --accent: #2563eb; --accent-soft: #dbe7fe;
+    --good: #1a7f37; --good-soft: #dafbe1; --warn: #9a6700; --warn-soft: #fff3c4;
+    --bad: #cf222e; --bad-soft: #ffe3e5; --info: #8250df; --info-soft: #efe5ff;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117; --panel: #151b23; --panel-2: #1c232d; --border: #2a313c; --text: #e6edf3;
+      --muted: #8b949e; --accent: #4493f8; --accent-soft: #1b2d4a;
+      --good: #3fb950; --good-soft: #13291b; --warn: #d29922; --warn-soft: #2e2512;
+      --bad: #f85149; --bad-soft: #3a1618; --info: #a371f7; --info-soft: #261c3b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0; font-weight: 650; }
+  header .meta { color: var(--muted); font-size: 12px; flex: 1; min-width: 180px; }
+  button { font: inherit; border: 1px solid var(--border); background: var(--panel); color: var(--text);
+           border-radius: 6px; padding: 5px 10px; cursor: pointer; white-space: nowrap; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .55; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.sm { padding: 2px 7px; font-size: 12px; }
+  .spin { display: inline-block; width: 10px; height: 10px; border: 2px solid currentColor;
+          border-right-color: transparent; border-radius: 50%; animation: s .7s linear infinite;
+          vertical-align: -1px; margin-right: 5px; }
+  @keyframes s { to { transform: rotate(360deg); } }
+
+  .banner { margin: 0 16px 10px; padding: 8px 12px; border-radius: 6px; border: 1px solid; }
+  .banner.bad { background: var(--bad-soft); border-color: var(--bad); }
+  .banner.warn { background: var(--warn-soft); border-color: var(--warn); }
+  .banner code { font-family: var(--mono); background: var(--panel); padding: 1px 5px; border-radius: 4px; }
+
+  .cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 0 16px 12px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px;
+          cursor: pointer; text-align: left; }
+  .card.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .card .n { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .card .l { color: var(--muted); font-size: 12px; }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 0 16px 10px; }
+  .filters input[type=search], .filters select { font: inherit; color: var(--text); background: var(--panel);
+          border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
+  .filters input[type=search] { width: 220px; }
+  .filters label { display: inline-flex; gap: 5px; align-items: center; color: var(--muted); cursor: pointer; }
+  .filters .count { color: var(--muted); margin-left: auto; }
+
+  .wrap { padding: 0 16px 24px; overflow-x: auto; }
+  table { width: 100%; min-width: 980px; border-collapse: collapse; background: var(--panel); border: 1px solid var(--border);
+          border-radius: 8px; overflow: hidden; }
+  th, td { padding: 6px 8px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+  th { background: var(--panel-2); font-weight: 600; font-size: 12px; color: var(--muted); user-select: none;
+       white-space: nowrap; position: sticky; top: 0; z-index: 1; }
+  th[data-sort] { cursor: pointer; }
+  th[data-sort]:hover { color: var(--text); }
+  th .arrow { opacity: .8; }
+  tbody tr:hover { background: var(--panel-2); }
+  tbody tr:last-child td { border-bottom: 0; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .name { font-weight: 600; }
+  .desc { color: var(--muted); font-size: 12px; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .muted { color: var(--muted); }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  .path { font-family: var(--mono); font-size: 12px; word-break: break-all; min-width: 170px; }
+  .clone-line + .clone-line { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border); }
+  .badge { display: inline-block; font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 10px;
+           border: 1px solid transparent; white-space: nowrap; margin-right: 3px; }
+  .b-good { background: var(--good-soft); color: var(--good); }
+  .b-warn { background: var(--warn-soft); color: var(--warn); }
+  .b-bad  { background: var(--bad-soft); color: var(--bad); }
+  .b-info { background: var(--info-soft); color: var(--info); }
+  .b-neutral { background: var(--panel-2); color: var(--muted); border-color: var(--border); }
+  .actions { display: flex; gap: 4px; margin-top: 4px; }
+  .dirty { color: var(--warn); font-weight: 600; }
+  .behind { color: var(--bad); font-weight: 600; }
+  .ahead { color: var(--info); font-weight: 600; }
+  .empty { padding: 40px; text-align: center; color: var(--muted); }
+  .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--text);
+           color: var(--bg); padding: 8px 14px; border-radius: 6px; opacity: 0; transition: opacity .2s;
+           pointer-events: none; max-width: 90vw; z-index: 10; }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 900px) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  /* phone: rows become cards */
+  @media (max-width: 760px) {
+    header, .filters, .wrap { padding-left: 16px; padding-right: 16px; }
+    .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .card { padding: 6px 8px; } .card .n { font-size: 18px; }
+    .filters input[type=search] { width: 100%; }
+    .filters .count { margin-left: 0; }
+    table, tbody, tr, td { display: block; width: 100%; }
+    table { border: 0; background: none; min-width: 0; }
+    thead { display: none; }
+    tbody tr { background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+               margin-bottom: 8px; padding: 6px 4px; }
+    td { border: 0; padding: 3px 8px; }
+    td[data-label] { display: flex; gap: 8px; align-items: baseline; }
+    td[data-label]::before { content: attr(data-label); flex: 0 0 88px; color: var(--muted); font-size: 12px; }
+    td .v { flex: 1; min-width: 0; }
+    td.title { padding-bottom: 6px; } td.title .name { font-size: 15px; }
+    td.num { text-align: left; }
+    td.hide-sm { display: none; }
+    .desc { max-width: none; white-space: normal; }
+  }
+  nav.tabs { display: flex; gap: 2px; padding: 0 16px 10px; overflow-x: auto; }
+  nav.tabs button { border: 0; background: none; color: var(--muted); padding: 6px 12px; border-radius: 6px; font-weight: 550; }
+  nav.tabs button.active { background: var(--panel); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
+  nav.tabs .count { font-size: 11px; margin-left: 4px; padding: 0 5px; border-radius: 8px; background: var(--panel-2); }
+  nav.tabs .count.hot { background: var(--bad-soft); color: var(--bad); }
+  .view[hidden] { display: none !important; }
+  .pane { padding: 0 16px 24px; display: grid; gap: 14px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+  .panel h2 { font-size: 13px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  .panel h2 .grow { flex: 1; }
+  .list > .item { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .list > .item:first-child { border-top: 0; }
+  .item .grow { flex: 1; min-width: 160px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+  .d-good { background: var(--good); } .d-warn { background: var(--warn); } .d-bad { background: var(--bad); }
+  .d-muted { background: var(--border); } .d-info { background: var(--accent); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .stat { background: var(--panel-2); border-radius: 8px; padding: 10px 12px; }
+  .stat .n { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .stat .l { color: var(--muted); font-size: 12px; }
+  .bar { height: 6px; border-radius: 3px; background: var(--info); min-width: 3px; }
+  .hostonly { color: var(--muted); font-size: 12px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+  pre.snippet { background: var(--panel-2); padding: 10px; border-radius: 6px; font: 12px/1.5 var(--mono); white-space: pre-wrap; word-break: break-all; }
+  input.text, select.text { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--border);
+                            border-radius: 6px; padding: 5px 8px; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 20; padding: 16px; }
+  .modal { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; width: min(640px, 100%); max-height: 90vh;
+           overflow: auto; padding: 16px; display: grid; gap: 12px; }
+  .modal h3 { margin: 0; font-size: 15px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .ok { color: var(--good); } .err { color: var(--bad); }
+  /* ---- Docker ---- */
+  #view-docker { gap: 18px; }
+  #view-docker svg { width: 16px; height: 16px; flex: none; }
+  .dk-search svg { width: 18px; height: 18px; }
+  .dk-empty svg { width: 40px !important; height: 40px !important; }
+  .dk-top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .dk-search { flex: 1; min-width: 220px; display: flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--border);
+               border-radius: 10px; padding: 0 12px; color: var(--muted); }
+  .dk-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .dk-search input { flex: 1; border: 0; background: none; font: inherit; font-size: 14px; color: var(--text); padding: 10px 0; outline: none; }
+  .dk-engine { display: inline-flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+               padding: 8px 12px; font-size: 12px; color: var(--muted); }
+  .dk-engine b { color: var(--text); font-weight: 600; }
+  .dk-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+  .dk-stat { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; display: flex; gap: 12px;
+             align-items: flex-start; min-width: 0; box-shadow: 0 1px 2px rgba(16, 24, 40, .04); }
+  .dk-ico { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+  .dk-ico svg { width: 20px; height: 20px; }
+  .dk-stat .v { font-size: 22px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .dk-stat .l { color: var(--muted); font-size: 13px; }
+  .dk-stat .s { color: var(--muted); font-size: 12px; margin-top: 1px; }
+  .dk-stat .body { min-width: 0; flex: 1; }
+  #view-docker .dk-spark { display: block; width: 100%; height: 28px; margin-top: 6px; }
+  .t-green { background: var(--good-soft); color: var(--good); } .t-blue { background: var(--accent-soft); color: var(--accent); }
+  .t-purple { background: var(--info-soft); color: var(--info); } .t-amber { background: var(--warn-soft); color: var(--warn); }
+  .t-gray { background: var(--panel-2); color: var(--muted); }
+  .dk-head { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+  .dk-head h2 { margin: 0; font-size: 20px; letter-spacing: -.01em; }
+  .dk-head .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .seg { display: inline-flex; background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px; padding: 2px; }
+  .seg button { border: 0; background: none; color: var(--muted); padding: 5px 12px; border-radius: 7px; display: inline-flex; gap: 6px; align-items: center; font-weight: 550; }
+  .seg button.on { background: var(--panel); color: var(--accent); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .seg svg, .ibtn svg, .btn svg, .dk-meta svg { width: 15px; height: 15px; flex: none; }
+  select.dk-filter { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 9px; padding: 6px 10px; font-weight: 550; }
+  .dk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+  .app-card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: grid; gap: 12px;
+              cursor: pointer; transition: border-color .12s, box-shadow .12s; box-shadow: 0 1px 2px rgba(16, 24, 40, .04); min-width: 0; }
+  .app-card:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); box-shadow: 0 4px 14px rgba(16, 24, 40, .08); }
+  .app-card.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 4px 14px rgba(37, 99, 235, .12); }
+  .app-top { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+  .avatar { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 17px; flex: none; }
+  .avatar.lg { width: 48px; height: 48px; font-size: 21px; border-radius: 12px; }
+  .app-name { font-weight: 700; font-size: 15px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .app-desc { color: var(--muted); font-size: 13px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .app-url { font-size: 13px; display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; font-weight: 500; }
+  .app-url.none { color: var(--muted); font-weight: 400; }
+  .app-url svg { width: 13px; height: 13px; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 1px 9px; border-radius: 999px; line-height: 20px; white-space: nowrap; }
+  .pill.run { background: var(--good-soft); color: var(--good); } .pill.stop { background: var(--panel-2); color: var(--muted); }
+  .pill.part { background: var(--warn-soft); color: var(--warn); } .pill.bad { background: var(--bad-soft); color: var(--bad); }
+  .app-foot { display: flex; align-items: flex-end; gap: 10px; border-top: 1px solid var(--border); padding-top: 10px; }
+  .dk-meta { display: grid; grid-template-columns: auto auto; gap: 4px 18px; color: var(--muted); font-size: 12.5px; flex: 1; }
+  .dk-meta span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .ibtn { border: 0; background: none; color: var(--muted); width: 30px; height: 30px; border-radius: 8px; display: inline-grid; place-items: center; padding: 0; flex: none; }
+  .ibtn:hover:not(:disabled) { background: var(--panel-2); color: var(--text); }
+  .ibtn.round { border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+  .btn { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; padding: 7px 12px; border-radius: 9px; }
+  .btn.soft { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+  .menu-wrap { position: relative; }
+  .menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+          box-shadow: 0 10px 30px rgba(0,0,0,.16); padding: 4px; min-width: 190px; display: grid; }
+  .menu button, .menu a { border: 0; background: none; text-align: left; padding: 7px 10px; border-radius: 7px; color: var(--text); font-size: 13px; display: block; }
+  .menu button:hover:not(:disabled), .menu a:hover { background: var(--panel-2); text-decoration: none; }
+  .menu .danger { color: var(--bad); }
+  .menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
+  .detail { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 1px 2px rgba(16, 24, 40, .04); }
+  .detail-head { display: flex; gap: 14px; align-items: flex-start; padding: 18px 20px 6px; flex-wrap: wrap; }
+  .detail-head .grow { flex: 1; min-width: 200px; }
+  .detail-head h3 { margin: 0; font-size: 19px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .detail-head .dpath { font: 12px var(--mono); color: var(--muted); margin-top: 3px; }
+  .detail-head .ddesc { color: var(--muted); margin-top: 3px; }
+  .detail-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .dtabs { display: flex; gap: 4px; padding: 0 16px; border-bottom: 1px solid var(--border); margin-top: 8px; }
+  .dtabs button { border: 0; background: none; border-radius: 0; padding: 10px 10px; color: var(--muted); font-weight: 600; display: inline-flex; gap: 7px;
+                  align-items: center; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .dtabs button.on { color: var(--accent); border-bottom-color: var(--accent); }
+  .dtabs svg { width: 15px; height: 15px; }
+  .svc { width: 100%; border-collapse: collapse; min-width: 860px; border: 0; background: none; }
+  .svc-wrap { overflow-x: auto; padding: 0 16px; }
+  .svc th { text-align: left; font-size: 12.5px; color: var(--muted); font-weight: 600; padding: 10px 10px; border-bottom: 1px solid var(--border); position: static; background: none; }
+  .svc td { padding: 9px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; vertical-align: middle; }
+  .svc tr:last-child td { border-bottom: 0; }
+  .svc td.nm { font-weight: 600; color: var(--accent); }
+  .svc td.nm svg { width: 15px; height: 15px; vertical-align: -3px; margin-right: 8px; color: var(--text); }
+  .svc td.img { color: var(--muted); max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
+  .svc .st { display: inline-flex; gap: 7px; align-items: center; }
+  .svc .acts { display: flex; gap: 2px; }
+  .port { font-variant-numeric: tabular-nums; display: inline-flex; gap: 4px; align-items: center; margin-right: 8px; }
+  .port svg { width: 12px; height: 12px; }
+  .port.off { color: var(--muted); }
+  .more { display: inline-flex; gap: 6px; align-items: center; border: 0; background: none; color: var(--accent); font-weight: 600; padding: 12px 26px 16px; }
+  .logbar { display: flex; gap: 8px; align-items: center; padding: 14px 20px 0; flex-wrap: wrap; }
+  pre.logs { margin: 12px 20px 20px; max-height: 480px; overflow: auto; background: #0b1220; color: #d6deeb; border-radius: 10px; padding: 12px 14px;
+             font: 12px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word; }
+  .apps-table { width: 100%; border-collapse: collapse; min-width: 720px; }
+  .apps-table td, .apps-table th { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+  .apps-table th { font-size: 12.5px; color: var(--muted); font-weight: 600; position: static; background: none; }
+  .apps-table tr.app-row { cursor: pointer; }
+  .apps-table tr.app-row:hover td { background: var(--panel-2); }
+  .apps-table tr.sel td { background: var(--accent-soft); }
+  .svc, .apps-table { background: none; border: 0; border-radius: 0; overflow: visible; }
+  .svc tbody tr:hover, .apps-table tbody tr:hover { background: none; }
+  .svc tbody tr:hover td { background: var(--panel-2); }
+  .dk-empty { text-align: center; padding: 50px 20px; color: var(--muted); }
+  .dk-empty svg { width: 40px; height: 40px; margin-bottom: 8px; }
+  @media (max-width: 760px) {
+    .dk-stats { grid-template-columns: 1fr 1fr; }
+    .dk-stat { padding: 12px; }
+    .dk-ico { display: none; }
+    .detail-head { padding: 16px 14px 4px; }
+    .svc-wrap { padding: 0 6px; }
+    #view-docker table { display: table; width: 100%; }
+    #view-docker thead { display: table-header-group; }
+    #view-docker tbody { display: table-row-group; }
+    #view-docker tbody tr { display: table-row; background: none; border: 0; border-radius: 0; margin: 0; padding: 0; }
+    #view-docker td, #view-docker th { display: table-cell; width: auto; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    .apps-table { min-width: 640px; }
+  }
+  .step { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; }
+  .step .num { width: 22px; height: 22px; border-radius: 50%; background: var(--panel-2); display: grid; place-items: center; font-weight: 650; flex: none; }
+  .step.done .num { background: var(--good-soft); color: var(--good); }
+</style>
+</head>
+<body>
+<header>
+  <h1 style="display:flex;align-items:center;gap:7px"><img src="/icons/favicon.svg" width="20" height="20" alt="">fltdck</h1>
+  <div class="meta" id="meta">Loading…</div>
+  <button id="btn-fetch" title="git fetch --all in every local clone, then recompute ahead/behind">Fetch all</button>
+  <button id="btn-refresh" class="primary" title="Rescan GitHub and local folders">Refresh</button>
+</header>
+<nav class="tabs" id="tabs">
+  <button data-view="repos" class="active">Repos</button>
+  <button data-view="claude">Claude<span class="count" id="n-claude" hidden></span></button>
+  <button data-view="github">GitHub<span class="count" id="n-github" hidden></span></button>
+  <button data-view="docker">Docker<span class="count" id="n-docker" hidden></span></button>
+  <button data-view="machines">Machines<span class="count" id="n-machines" hidden></span></button>
+  <button data-view="settings">Settings</button>
+</nav>
+<section class="view" id="view-repos">
+<div id="banners"></div>
+<div class="cards" id="cards"></div>
+<div class="filters">
+  <input type="search" id="f-q" placeholder="Search name, path, description…" autocomplete="off">
+  <select id="f-bucket">
+    <option value="">All buckets</option>
+    <option value="cloned">Cloned</option>
+    <option value="not_cloned">Not cloned</option>
+    <option value="local_only">Local only</option>
+  </select>
+  <select id="f-owner"><option value="">All owners</option></select>
+  <label><input type="checkbox" id="f-archived"> Hide archived</label>
+  <label><input type="checkbox" id="f-forks"> Hide forks</label>
+  <label><input type="checkbox" id="f-dirty"> Dirty only</label>
+  <label><input type="checkbox" id="f-behind"> Behind only</label>
+  <span class="count" id="count"></span>
+</div>
+<div class="wrap">
+  <table>
+    <thead><tr>
+      <th data-sort="name">Repo</th>
+      <th data-sort="owner">Owner</th>
+      <th data-sort="vis">Visibility</th>
+      <th data-sort="bucket">Local status</th>
+      <th data-sort="path">Local path</th>
+      <th data-sort="branch">Branch</th>
+      <th data-sort="dirty" class="num">Dirty</th>
+      <th data-sort="ab" class="num">Ahead / behind</th>
+      <th data-sort="pushed">Last pushed</th>
+      <th data-sort="commit">Last local commit</th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div class="empty" id="empty" hidden></div>
+</div>
+</section>
+<section class="view pane" id="view-claude" hidden></section>
+<section class="view pane" id="view-github" hidden></section>
+<section class="view pane" id="view-docker" hidden></section>
+<section class="view pane" id="view-machines" hidden></section>
+<section class="view pane" id="view-settings" hidden></section>
+<div id="modal"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let snap = null, job = null;
+const LS_KEY = "fltdck.ui";
+const ui = Object.assign(
+  {q: "", bucket: "", owner: "", archived: false, forks: false, dirty: false, behind: false, sort: "bucket", dir: 1},
+  (() => { try { return JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch { return {}; } })()
+);
+const saveUi = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(ui)); } catch {} };
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, {headers: {"Content-Type": "application/json"}, ...opts});
+  let body = null;
+  try { body = await r.json(); } catch {}
+  if (!r.ok) throw new Error(body?.detail || `${r.status} ${r.statusText}`);
+  return body;
+}
+
+function toast(msg, ms = 2500) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), ms);
+}
+
+function ago(iso) {
+  if (!iso) return "";
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 60) return "just now";
+  const units = [[60, "m"], [24, "h"], [30, "d"], [12, "mo"], [Infinity, "y"]];
+  let v = s / 60, i = 0;
+  while (i < units.length - 1 && v >= units[i][0]) { v /= units[i][0]; i++; }
+  return `${Math.floor(v)}${units[i][1]} ago`;
+}
+const tilde = (p) => {
+  const h = snap?.home;
+  if (!h || !p) return p;
+  return (p.startsWith(h + "/") || p.startsWith(h + "\\")) ? "~" + p.slice(h.length) : p;
+};
+const when = (iso) => iso ? `<span title="${esc(new Date(iso).toLocaleString())}">${ago(iso)}</span>` : `<span class="muted">—</span>`;
+
+/* ---------- derived per-row values ---------- */
+function rowStats(r) {
+  const c = r.clones;
+  return {
+    dirty: c.reduce((m, x) => Math.max(m, x.dirty || 0), 0),
+    behind: c.reduce((m, x) => Math.max(m, x.behind || 0), 0),
+    ahead: c.reduce((m, x) => Math.max(m, x.ahead || 0), 0),
+    commit: c.map((x) => x.last_commit_date).filter(Boolean).sort().at(-1) || "",
+  };
+}
+const BUCKET_ORDER = {cloned: 0, local_only: 1, not_cloned: 2};
+const sorters = {
+  name: (r) => r.name.toLowerCase(),
+  owner: (r) => (r.owner || "~").toLowerCase(),
+  vis: (r) => r.github ? (r.github.isPrivate ? 1 : 0) : 2,
+  bucket: (r) => BUCKET_ORDER[r.bucket],
+  path: (r) => (r.clones[0]?.path || "~").toLowerCase(),
+  branch: (r) => (r.clones[0]?.branch || "~").toLowerCase(),
+  dirty: (r) => -r._s.dirty,
+  ab: (r) => -(r._s.behind * 1000 + r._s.ahead),
+  pushed: (r) => r.github?.pushedAt ? -new Date(r.github.pushedAt) : Infinity,
+  commit: (r) => r._s.commit ? -new Date(r._s.commit) : Infinity,
+};
+
+function filtered() {
+  const q = ui.q.trim().toLowerCase();
+  let rows = snap.rows.filter((r) => {
+    if (ui.bucket && r.bucket !== ui.bucket) return false;
+    if (ui.owner && (r.owner || "(none)") !== ui.owner) return false;
+    if (ui.archived && r.github?.isArchived) return false;
+    if (ui.forks && r.github?.isFork) return false;
+    if (ui.dirty && !r._s.dirty) return false;
+    if (ui.behind && !r._s.behind) return false;
+    if (q) {
+      const hay = [r.name, r.owner, r.github?.description, r.note, ...r.clones.map((c) => c.path + " " + (c.branch || ""))]
+        .join(" ").toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  const key = sorters[ui.sort] || sorters.bucket;
+  rows.sort((a, b) => {
+    const x = key(a), y = key(b);
+    if (x < y) return -ui.dir; if (x > y) return ui.dir;
+    return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1;
+  });
+  return rows;
+}
+
+/* ---------- rendering ---------- */
+function renderMeta() {
+  const gm = snap?.github_meta || {};
+  const parts = [];
+  if (snap) {
+    parts.push(`Scanned ${ago(snap.generated_at)}`);
+    if (snap.fetched_at) parts.push(`fetched ${ago(snap.fetched_at)}`);
+    if (gm.login) parts.push(`@${esc(gm.login)}${gm.orgs?.length ? " + " + gm.orgs.map(esc).join(", ") : ""}`);
+  }
+  if (job?.running) parts.unshift(`<span class="spin"></span>${job.kind === "fetch" ? "Fetching remotes" : "Scanning"}…`);
+  $("#meta").innerHTML = parts.join(" · ") || "No data yet";
+  const busy = !!job?.running;
+  $("#btn-refresh").disabled = busy; $("#btn-fetch").disabled = busy || !snap;
+  $("#btn-refresh").innerHTML = busy && job.kind === "scan" ? '<span class="spin"></span>Refreshing' : "Refresh";
+  $("#btn-fetch").innerHTML = busy && job.kind === "fetch" ? '<span class="spin"></span>Fetching' : "Fetch all";
+}
+
+function renderBanners() {
+  const b = [];
+  const e = snap?.github_error;
+  if (e) {
+    const have = snap.rows.some((r) => r.github);
+    const msg = {
+      not_authenticated: `GitHub CLI isn't authenticated. On the computer running fltdck, run <code>gh auth login</code>, then press Refresh.`,
+      not_installed: `The <code>gh</code> CLI isn't installed. Run <code>brew install gh</code> and <code>gh auth login</code>.`,
+      rate_limited: `GitHub rate limit hit. ${have ? "Showing GitHub data from the previous scan." : ""} Try Refresh again later.`,
+    }[e.kind] || `GitHub error: ${esc(e.message)}${have ? " (showing previous GitHub data)" : ""}`;
+    b.push(`<div class="banner bad">${msg}</div>`);
+  }
+  for (const w of snap?.github_meta?.warnings || []) b.push(`<div class="banner warn">${esc(w)}</div>`);
+  if (job?.error) b.push(`<div class="banner bad">Last ${esc(job.kind)} failed: ${esc(job.error)}</div>`);
+  const roots = snap?.scan_roots || [];
+  const blocked = roots.filter((r) => r.status === "blocked").map((r) => tilde(r.path));
+  if (blocked.length)
+    b.push(`<div class="banner warn">Waiting for permission to read <code>${blocked.map(esc).join("</code>, <code>")}</code>. macOS protects this folder: answer the permission prompt (or allow it in System Settings → Privacy &amp; Security → Files and Folders), or remove it from <code>scan_roots</code>. Other folders were scanned normally.</div>`);
+  if (roots.length && !roots.some((r) => r.exists))
+    b.push(`<div class="banner warn">None of the scan roots exist. Edit <code>scan_roots</code> in config.yaml.</div>`);
+  $("#banners").innerHTML = b.join("");
+}
+
+function renderCards() {
+  const s = snap?.summary || {};
+  const cards = [
+    ["github_total", "GitHub repos", () => ({bucket: "", dirty: false, behind: false})],
+    ["cloned", "Cloned", () => ({bucket: "cloned", dirty: false, behind: false})],
+    ["not_cloned", "Not cloned", () => ({bucket: "not_cloned", dirty: false, behind: false})],
+    ["local_only", "Local only", () => ({bucket: "local_only", dirty: false, behind: false})],
+    ["dirty", "Dirty clones", () => ({bucket: "", dirty: true, behind: false})],
+    ["behind", "Behind remote", () => ({bucket: "", dirty: false, behind: true})],
+  ];
+  const active = (k) => ({github_total: !ui.bucket && !ui.dirty && !ui.behind, cloned: ui.bucket === "cloned",
+    not_cloned: ui.bucket === "not_cloned", local_only: ui.bucket === "local_only", dirty: ui.dirty, behind: ui.behind}[k]);
+  $("#cards").innerHTML = cards.map(([k, l]) =>
+    `<button class="card ${active(k) ? "active" : ""}" data-card="${k}"><div class="n">${s[k] ?? "–"}</div><div class="l">${l}</div></button>`).join("");
+  $("#cards").querySelectorAll("[data-card]").forEach((el) => el.onclick = () => {
+    Object.assign(ui, cards.find((c) => c[0] === el.dataset.card)[2]());
+    syncControls(); render();
+  });
+}
+
+function renderOwners() {
+  const owners = [...new Set(snap.rows.map((r) => r.owner || "(none)"))].sort((a, b) => a.localeCompare(b));
+  const sel = $("#f-owner");
+  sel.innerHTML = `<option value="">All owners</option>` + owners.map((o) => `<option>${esc(o)}</option>`).join("");
+  if (!owners.includes(ui.owner)) ui.owner = "";
+  sel.value = ui.owner;
+}
+
+function statusBadge(r) {
+  if (r.bucket === "cloned") return `<span class="badge b-good">cloned${r.clones.length > 1 ? " ×" + r.clones.length : ""}</span>`;
+  if (r.bucket === "not_cloned") return `<span class="badge b-neutral">not cloned</span>`;
+  return `<span class="badge b-info" title="${esc(r.note)}">local only</span>`;
+}
+
+function abCell(c) {
+  if (c.upstream_gone) return `<span class="badge b-warn" title="Upstream ${esc(c.upstream)} no longer exists">gone</span>`;
+  if (c.ahead == null) return `<span class="muted" title="No upstream branch">—</span>`;
+  if (!c.ahead && !c.behind) return `<span class="muted">✓</span>`;
+  return [c.ahead ? `<span class="ahead">↑${c.ahead}</span>` : "", c.behind ? `<span class="behind">↓${c.behind}</span>` : ""].join(" ");
+}
+
+function cloneLines(r, fn) {
+  if (!r.clones.length) return `<span class="muted">—</span>`;
+  return r.clones.map((c, i) => `<div class="clone-line">${fn(c, i)}</div>`).join("");
+}
+
+function rowHtml(r) {
+  const g = r.github;
+  const nameCell = g
+    ? `<a class="name" href="${esc(g.url)}" target="_blank" rel="noopener">${esc(r.name)}</a>`
+    : `<span class="name">${esc(r.name)}</span>`;
+  const badges = [
+    g?.isArchived ? `<span class="badge b-warn">archived</span>` : "",
+    g?.isFork ? `<span class="badge b-neutral">fork</span>` : "",
+  ].join("");
+  const desc = g?.description ? `<div class="desc" title="${esc(g.description)}">${esc(g.description)}</div>`
+             : r.note ? `<div class="desc">${esc(r.note)}</div>` : "";
+  const vis = g ? (g.isPrivate ? `<span class="badge b-neutral">private</span>` : `<span class="badge b-good">public</span>`)
+                : `<span class="muted">—</span>`;
+
+  const host = snap?.machine || "this machine";
+  const elsewhere = (r.elsewhere || []).map((c) =>
+    `<div class="muted" style="font-size:12px;margin-top:4px" title="${esc(c.path)} · seen ${esc(ago(c.seen_at))}">
+       <span class="badge ${c.stale ? "b-neutral" : "b-info"}">${esc(c.machine)}</span>
+       ${esc(c.branch || "")}${c.dirty ? ` · <span class="dirty">${c.dirty} dirty</span>` : ""}${c.ahead ? ` · <span class="ahead">↑${c.ahead}</span>` : ""}${c.behind ? ` · <span class="behind">↓${c.behind}</span>` : ""}${c.stale ? " · stale" : ""}
+     </div>`).join("");
+  const backup = r.bucket === "local_only" && r.clones[0] && !Object.keys(r.clones[0].remotes || {}).length && window.V?.local
+    ? `<button class="sm" data-act="backup" data-path="${esc(r.clones[0].path)}" style="margin-top:4px">Back up to GitHub…</button>` : "";
+  const pathCell = r.bucket === "not_cloned"
+    ? `<button class="sm" data-act="clone" data-key="${esc(r.key)}">Clone…</button>${elsewhere}`
+    : cloneLines(r, (c) => `
+        <div class="path" title="${esc(c.path)}">${esc(tilde(c.path))}${c.worktree ? ' <span class="badge b-neutral">worktree</span>' : ""}</div>
+        ${c.error ? `<div class="badge b-bad" title="${esc(c.error)}">git error</div>` : ""}
+        ${c.fetch_error ? `<div class="badge b-warn" title="${esc(c.fetch_error)}">fetch failed</div>` : ""}
+        <div class="actions">
+          <button class="sm" data-act="finder" data-path="${esc(c.path)}" title="Opens on ${esc(host)}">Folder</button>
+          <button class="sm" data-act="vscode" data-path="${esc(c.path)}" title="Opens in VS Code on ${esc(host)}">Code</button>
+          <button class="sm" data-act="copy" data-path="${esc(c.path)}">Copy</button>
+        </div>`) + backup + elsewhere;
+
+  const branch = cloneLines(r, (c) => c.detached
+    ? `<span class="badge b-warn">detached</span> <span class="mono">${esc(c.head || "")}</span>`
+    : `<span class="mono">${esc(c.branch || "")}</span>${g?.defaultBranch && c.branch && c.branch !== g.defaultBranch ? ` <span class="muted" title="Default branch is ${esc(g.defaultBranch)}">≠</span>` : ""}`);
+  const dirty = cloneLines(r, (c) => c.dirty
+    ? `<span class="dirty" title="${c.modified} modified, ${c.untracked} untracked${c.conflicts ? ", " + c.conflicts + " conflicted" : ""}">${c.dirty}</span>`
+    : `<span class="muted">0</span>`);
+  const ab = cloneLines(r, abCell);
+  const commit = cloneLines(r, (c) => c.last_commit_date
+    ? `${when(c.last_commit_date)} <div class="desc" title="${esc(c.last_commit_msg)}">${esc(c.last_commit_msg)}</div>`
+    : `<span class="muted">no commits</span>`);
+
+  const isCloned = r.bucket !== "not_cloned";
+  return `<tr data-key="${esc(r.key)}">
+    <td class="title"><div class="v">${nameCell} ${badges}${desc}</div></td>
+    <td data-label="Owner"><div class="v">${esc(r.owner || "—")}</div></td>
+    <td data-label="Visibility" class="${g ? "" : "hide-sm"}"><div class="v">${vis}</div></td>
+    <td data-label="Status"><div class="v">${statusBadge(r)}</div></td>
+    <td data-label="Path"><div class="v">${pathCell}</div></td>
+    <td data-label="Branch" class="${isCloned ? "" : "hide-sm"}"><div class="v">${branch}</div></td>
+    <td data-label="Dirty" class="num ${isCloned ? "" : "hide-sm"}"><div class="v">${dirty}</div></td>
+    <td data-label="Ahead/behind" class="num ${isCloned ? "" : "hide-sm"}"><div class="v">${ab}</div></td>
+    <td data-label="Last pushed" class="${g ? "" : "hide-sm"}"><div class="v">${when(g?.pushedAt)}</div></td>
+    <td data-label="Last commit" class="${isCloned ? "" : "hide-sm"}"><div class="v">${commit}</div></td>
+  </tr>`;
+}
+
+function render() {
+  renderMeta(); renderBanners(); renderCards();
+  document.querySelectorAll("th[data-sort]").forEach((th) => {
+    th.querySelector(".arrow")?.remove();
+    if (th.dataset.sort === ui.sort) th.insertAdjacentHTML("beforeend", ` <span class="arrow">${ui.dir > 0 ? "▲" : "▼"}</span>`);
+  });
+  if (!snap) {
+    $("#rows").innerHTML = "";
+    $("#empty").hidden = false;
+    $("#empty").innerHTML = job?.running ? '<span class="spin"></span>Running first scan…' : "No data yet. Press Refresh.";
+    $("#count").textContent = "";
+    return;
+  }
+  const rows = filtered();
+  $("#rows").innerHTML = rows.map(rowHtml).join("");
+  $("#empty").hidden = rows.length > 0;
+  $("#empty").textContent = "No repos match these filters.";
+  $("#count").textContent = `${rows.length} of ${snap.rows.length}`;
+  saveUi();
+}
+
+function setSnapshot(s) {
+  snap = s;
+  if (snap) { snap.rows.forEach((r) => r._s = rowStats(r)); renderOwners(); }
+  render();
+}
+
+/* ---------- controls ---------- */
+function syncControls() {
+  $("#f-q").value = ui.q; $("#f-bucket").value = ui.bucket;
+  $("#f-archived").checked = ui.archived; $("#f-forks").checked = ui.forks;
+  $("#f-dirty").checked = ui.dirty; $("#f-behind").checked = ui.behind;
+  if (snap) $("#f-owner").value = ui.owner;
+}
+$("#f-q").oninput = (e) => { ui.q = e.target.value; render(); };
+$("#f-bucket").onchange = (e) => { ui.bucket = e.target.value; render(); };
+$("#f-owner").onchange = (e) => { ui.owner = e.target.value; render(); };
+for (const [id, k] of [["#f-archived", "archived"], ["#f-forks", "forks"], ["#f-dirty", "dirty"], ["#f-behind", "behind"]])
+  $(id).onchange = (e) => { ui[k] = e.target.checked; render(); };
+document.querySelectorAll("th[data-sort]").forEach((th) => th.onclick = () => {
+  if (ui.sort === th.dataset.sort) ui.dir = -ui.dir; else { ui.sort = th.dataset.sort; ui.dir = 1; }
+  render();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && document.activeElement.tagName !== "INPUT") { e.preventDefault(); $("#f-q").focus(); }
+});
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  // navigator.clipboard needs https or localhost; fall back for LAN http
+  const ta = Object.assign(document.createElement("textarea"), {value: text});
+  ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand("copy"); } catch {}
+  ta.remove();
+  if (!ok) window.prompt("Copy path:", text);
+  return ok;
+}
+
+$("#rows").addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === "copy") { if (await copyText(btn.dataset.path)) toast("Path copied"); return; }
+  if (act === "finder" || act === "vscode") {
+    try { await api("/api/open", {method: "POST", body: JSON.stringify({path: btn.dataset.path, app: act})});
+          toast(`Opened on ${snap?.machine || "the host"}`); }
+    catch (err) { toast("Open failed: " + err.message, 5000); }
+    return;
+  }
+  if (act === "clone") {
+    const row = snap.rows.find((r) => r.key === btn.dataset.key);
+    const root = tilde(snap.clone_root || "~/Development").replace(/\/+$/, "");
+    const dest = window.prompt(`Clone ${row.github.nameWithOwner} to this folder (created by the clone):`,
+                               `${root}/${row.name}`);
+    if (!dest) return;
+    btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Cloning';
+    try {
+      const res = await api("/api/clone", {method: "POST",
+        body: JSON.stringify({nameWithOwner: row.github.nameWithOwner, dest: dest.trim()})});
+      const i = snap.rows.findIndex((r) => r.key === row.key);
+      if (res.row) { res.row._s = rowStats(res.row); snap.rows[i] = res.row; }
+      snap.summary = res.summary;
+      toast(`Cloned to ${res.path}`);
+      render();
+    } catch (err) {
+      btn.disabled = false; btn.textContent = "Clone…";
+      toast("Clone failed: " + err.message, 6000);
+    }
+  }
+});
+
+/* ---------- jobs ---------- */
+async function startJob(path) {
+  try { const r = await api(path, {method: "POST"}); job = r.job; renderMeta(); poll(); }
+  catch (err) { toast(err.message, 5000); }
+}
+$("#btn-refresh").onclick = () => startJob("/api/refresh");
+$("#btn-fetch").onclick = () => startJob("/api/fetch");
+
+let polling = false;
+async function poll() {
+  if (polling) return; polling = true;
+  try {
+    while (true) {
+      await new Promise((r) => setTimeout(r, 1000));
+      const s = await api("/api/status");
+      job = s.job;
+      if (!job.running) {
+        const d = await api("/api/snapshot");
+        job = d.job; setSnapshot(d.snapshot);
+        if (!job.error) toast(job.kind === "fetch" ? "Fetch complete" : "Scan complete");
+        break;
+      }
+      renderMeta();
+    }
+  } catch (err) { toast("Lost connection: " + err.message, 5000); }
+  polling = false;
+}
+
+(async function init() {
+  syncControls();
+  try {
+    const d = await api("/api/snapshot");
+    job = d.job; setSnapshot(d.snapshot);
+    if (job.running) poll();
+  } catch (err) {
+    $("#meta").textContent = "Error: " + err.message;
+  }
+  setInterval(renderMeta, 30000);  // keep "x ago" fresh
+})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+<script>
+/* ---------- views: Claude · GitHub · Machines · Settings (parity with the Mac app) ---------- */
+window.V = {view: "repos", local: false, platform: "mac", timer: null};
+const HOST_ONLY = `<div class="hostonly">Only available on the machine running fltdck (it controls this computer).</div>`;
+const fmtTok = (n) => n >= 1e9 ? (n / 1e9).toFixed(1) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(n);
+const fmtBytes = (n) => n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : n >= 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1e3)) + " KB";
+const post = (path, body, method = "POST") => api(path, {method, body: body === undefined ? undefined : JSON.stringify(body)});
+function panel(title, body, extra = "") { return `<div class="panel"><h2><span class="grow">${title}</span>${extra}</h2>${body}</div>`; }
+function modal(html) {
+  $("#modal").innerHTML = html ? `<div class="modal-bg" id="mbg"><div class="modal">${html}</div></div>` : "";
+  const bg = $("#mbg");
+  if (bg) bg.onclick = (e) => { if (e.target === bg) modal(""); };
+}
+function setCount(id, n, hot) {
+  const el = $(id); if (!el) return;
+  el.hidden = !n; el.textContent = n || ""; el.classList.toggle("hot", !!hot);
+}
+
+/* ---- navigation ---- */
+function showView(v) {
+  if (!["repos", "claude", "github", "docker", "machines", "settings"].includes(v)) v = "repos";
+  V.view = v;
+  document.querySelectorAll(".view").forEach((s) => s.hidden = s.id !== "view-" + v);
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.view === v));
+  if (location.hash !== "#" + v) history.replaceState(null, "", "#" + v);
+  clearInterval(V.timer);
+  const loaders = {claude: loadClaude, github: loadGitHub, docker: loadDocker, machines: loadMachines, settings: loadSettings};
+  if (loaders[v]) { loaders[v](); if (v === "claude" || v === "docker") V.timer = setInterval(v === "docker" ? () => loadDocker({background: true}) : loaders[v], 10000); }
+}
+$("#tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-view]"); if (b) showView(b.dataset.view); });
+window.addEventListener("hashchange", () => showView(location.hash.slice(1)));
+
+/* ---- Claude: sessions, hosts, usage, cleanup ---- */
+async function loadClaude() {
+  const el = $("#view-claude");
+  const [info, hostsR, usage, clean] = await Promise.all([
+    api("/api/claude").catch(() => null),
+    V.local ? api("/api/remote/hosts").catch(() => null) : null,
+    api("/api/claude/usage").catch(() => null),
+    V.local ? api("/api/cleanup").catch(() => null) : null,
+  ]);
+  if (V.view !== "claude") return;
+  const sessions = info?.sessions || [];
+  setCount("#n-claude", sessions.filter((s) => s.status === "busy").length);
+  const name = (s) => esc(s.name || (s.cwd || "").split(/[\\/]/).pop() || "session");
+  const sess = !info?.available ? `<div class="muted">No Claude Code data found on this machine.</div>` :
+    sessions.length ? `<div class="list">${sessions.map((s) => `<div class="item">
+        <span class="dot ${s.status === "busy" ? "d-warn" : "d-good"}"></span>
+        <div class="grow"><b>${name(s)}</b> ${s.remote_control ? '<span class="badge b-info">Remote Control</span>' : ""}
+          <div class="muted mono">${esc(tilde(s.cwd || ""))}</div></div>
+        <span class="${s.status === "busy" ? "dirty" : "muted"}">${s.status === "busy" ? "working" : "idle"} ${s.status_since ? "· " + ago(s.status_since) : ""}</span>
+      </div>`).join("")}</div>` : `<div class="muted">No Claude Code sessions running.</div>`;
+
+  const hosts = hostsR?.hosts || [];
+  const hostColor = (h) => ({running: "d-good", starting: "d-warn", backoff: "d-warn", blocked: "d-bad"}[h.status] || "d-muted");
+  const hostList = !V.local ? HOST_ONLY : `${hosts.length ? `<div class="list">${hosts.map((h) => `<div class="item">
+        <span class="dot ${hostColor(h)}"></span>
+        <div class="grow"><b>${esc(h.name)}</b> <span class="badge b-neutral">${esc(h.spawn)}</span>
+          <div class="muted mono">${esc(tilde(h.path))}</div>
+          ${h.detail ? `<div class="${h.status === "blocked" ? "err" : "muted"}" style="font-size:12px">${esc(h.detail)}</div>` : ""}</div>
+        <span>${esc(h.status)}${h.restarts ? ` · ↻${h.restarts}` : ""}</span>
+        <div class="row">
+          ${h.url ? `<button class="sm" data-h="qr" data-url="${esc(h.url)}" data-name="${esc(h.name)}">QR</button>
+                     <a class="sm" href="${esc(h.url)}" target="_blank" rel="noopener"><button class="sm">Open</button></a>` : ""}
+          ${h.enabled && h.status !== "blocked" ? `<button class="sm" data-h="stop" data-id="${h.id}">Stop</button>`
+                                                : `<button class="sm" data-h="start" data-id="${h.id}">${h.status === "blocked" ? "Retry" : "Start"}</button>`}
+          <button class="sm" data-h="log" data-id="${h.id}">Output</button>
+          <button class="sm" data-h="remove" data-id="${h.id}" data-name="${esc(h.name)}">Remove</button>
+        </div>
+        <pre class="snippet" id="log-${h.id}" hidden>${esc((h.output || []).slice(-25).join("\n"))}</pre>
+      </div>`).join("")}</div>` : `<div class="muted">No hosts. A host is a supervised <code>claude remote-control</code> server for one folder that reconnects when it drops.</div>`}
+      <div class="row" style="margin-top:10px">
+        <select class="text" id="nh-path">${(snap?.rows || []).filter((r) => r.clones.length).map((r) =>
+          `<option value="${esc(r.clones[0].path)}">${esc(r.name)}</option>`).join("")}</select>
+        <select class="text" id="nh-spawn"><option value="worktree">own worktree per session</option><option value="same-dir">share folder</option><option value="session">single session</option></select>
+        <button id="nh-go">Start host</button>
+      </div>`;
+
+  const u = usage && !usage.disabled ? usage : null;
+  const maxDay = Math.max(1, ...(u?.daily || []).map((d) => d.tokens));
+  const chart = u ? `<svg viewBox="0 0 300 80" preserveAspectRatio="none" style="width:100%;height:110px">${u.daily.map((d, i) =>
+      `<rect x="${i * 10 + 1}" y="${80 - (d.tokens / maxDay) * 78}" width="8" height="${(d.tokens / maxDay) * 78}" rx="1" fill="var(--info)"><title>${esc(d.date)}: ${fmtTok(d.tokens)}</title></rect>`).join("")}</svg>` : "";
+  const maxRepo = Math.max(1, ...(u?.repos || []).map((r) => r.month));
+  const usageHtml = !u ? `<div class="muted">No usage data.</div>` : `
+    <div class="stats"><div class="stat"><div class="n">${fmtTok(u.today)}</div><div class="l">today · tokens</div></div>
+      <div class="stat"><div class="n">${fmtTok(u.week)}</div><div class="l">last 7 days</div></div>
+      <div class="stat"><div class="n">${fmtTok(u.month)}</div><div class="l">last 30 days</div></div></div>
+    ${chart}
+    <div class="list">${u.repos.slice(0, 8).map((r) => `<div class="item"><div class="grow"><b>${esc(r.label)}</b>
+      <div class="bar" style="width:${(r.month / maxRepo) * 100}%"></div></div><span class="mono">${fmtTok(r.month)}</span>
+      <span class="muted">${r.sessions} session${r.sessions === 1 ? "" : "s"}</span></div>`).join("")}</div>
+    <div class="muted" style="font-size:12px;margin-top:6px">${esc(u.note)} Token counts only; message text is never read.</div>`;
+
+  const cleanHtml = !V.local ? HOST_ONLY : !clean?.repos?.length ? `<div class="muted">No leftover worktrees or merged branches.</div>` :
+    clean.repos.map((r) => `<div style="margin-bottom:8px"><div class="mono muted">${esc(tilde(r.repo))}</div><div class="list">
+      ${r.worktrees.map((w) => `<div class="item"><div class="grow mono">${esc(tilde(w.path))}
+          <div class="muted" style="font-size:12px">${esc([w.branch && "branch " + w.branch, ...w.reasons, w.dirty ? w.dirty + " uncommitted" : "", w.in_use ? "in use" : ""].filter(Boolean).join(" · "))}</div></div>
+        <button class="sm" data-c="remove-worktree" data-repo="${esc(r.repo)}" data-path="${esc(w.path)}" ${w.removable ? "" : "disabled"}>Remove</button></div>`).join("")}
+      ${r.prunable ? `<div class="item"><div class="grow">${r.prunable} worktree record(s) whose folder is gone</div><button class="sm" data-c="prune" data-repo="${esc(r.repo)}">Prune</button></div>` : ""}
+      ${r.branches.map((b) => `<div class="item"><div class="grow mono">${esc(b.name)}
+          <div class="muted" style="font-size:12px">${esc([b.merged ? "merged into " + (r.default_branch || "default") : "", b.upstream_gone ? "remote branch deleted" : ""].filter(Boolean).join(" · "))}</div></div>
+        <button class="sm" data-c="delete-branch" data-repo="${esc(r.repo)}" data-branch="${esc(b.name)}" ${b.deletable ? "" : "disabled"}>Delete</button></div>`).join("")}
+    </div></div>`).join("");
+
+  el.innerHTML = `<div class="grid2">${panel("Live sessions", sess)}${panel("Remote Control hosts", hostList)}</div>
+    ${panel("Usage (30 days)", usageHtml)}${panel("Worktrees and branches", cleanHtml)}`;
+}
+$("#view-claude").addEventListener("click", async (e) => {
+  const h = e.target.closest("[data-h]"), c = e.target.closest("[data-c]");
+  try {
+    if (e.target.id === "nh-go") {
+      const path = $("#nh-path").value, spawn = $("#nh-spawn").value;
+      await post("/api/remote/hosts", {path, spawn, name: $("#nh-path").selectedOptions[0].textContent});
+      toast("Host starting"); return loadClaude();
+    }
+    if (h) {
+      const {h: act, id} = h.dataset;
+      if (act === "qr") return showQR(h.dataset.url, h.dataset.name);
+      if (act === "log") { const p = $("#log-" + id); p.hidden = !p.hidden; return; }
+      if (act === "remove" && !confirm(`Remove the Remote Control host for ${h.dataset.name}?`)) return;
+      if (act === "remove") await api(`/api/remote/hosts/${id}`, {method: "DELETE"});
+      else await post(`/api/remote/hosts/${id}/${act}`);
+      return loadClaude();
+    }
+    if (c) {
+      const {c: act, repo, path, branch} = c.dataset;
+      const what = act === "remove-worktree" ? `Remove worktree ${tilde(path)}?` : act === "prune" ? "Prune deleted worktree records?" : `Delete branch ${branch}?`;
+      if (!confirm(what)) return;
+      await post(`/api/cleanup/${act}`, {repo, path, branch});
+      toast("Done"); return loadClaude();
+    }
+  } catch (err) { toast(err.message, 5000); }
+});
+function showQR(url, name) {
+  modal(`<h3>Open ${esc(name)} on your phone</h3><div id="qr" style="display:grid;place-items:center;padding:10px;background:#fff;border-radius:8px"></div>
+         <div class="mono muted" style="word-break:break-all">${esc(url)}</div><div class="row"><button onclick="modal('')">Close</button></div>`);
+  if (window.QRCode) new QRCode($("#qr"), {text: url, width: 220, height: 220});
+  else $("#qr").innerHTML = `<span class="muted">QR library unavailable offline; use the link.</span>`;
+}
+
+/* ---- GitHub: PRs, reviews, builds, watch list ---- */
+async function loadGitHub() {
+  const el = $("#view-github");
+  const r = await api("/api/github/activity").catch((e) => ({error: {message: e.message}}));
+  const act = r.activity;
+  const failing = act?.builds?.filter((b) => ["FAILURE", "ERROR"].includes(b.state)) || [];
+  setCount("#n-github", (act?.reviews?.length || 0) + failing.length, failing.length);
+  if (V.view !== "github") return;
+  const watched = new Set(r.watched || []);
+  const pr = (p, extra) => `<div class="item"><span class="dot d-info"></span><div class="grow"><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a>
+      <div class="muted">${esc(p.repo)} #${p.number}${p.draft ? " · draft" : ""}${p.author ? " · by " + esc(p.author) : ""}</div></div>${extra || ""}</div>`;
+  const decision = (d) => ({APPROVED: '<span class="badge b-good">approved</span>', CHANGES_REQUESTED: '<span class="badge b-warn">changes requested</span>'}[d] || (d ? '<span class="badge b-neutral">review required</span>' : ""));
+  const bcolor = (s) => ({SUCCESS: "d-good", FAILURE: "d-bad", ERROR: "d-bad", PENDING: "d-warn", EXPECTED: "d-warn"}[s] || "d-muted");
+  const blabel = (s) => ({SUCCESS: "Passing", FAILURE: "Failing", ERROR: "Failing", PENDING: "Running", EXPECTED: "Running", NONE: "No CI"}[s] || "Unavailable");
+  const body = !watched.size ? `<div class="muted">No repos watched yet; tick some below.</div>` : !act ? `<div class="muted">Fetching… ${esc(r.error?.message || "")}</div>` : `
+    <div class="grid2">
+      ${panel(`Waiting for your review (${act.reviews.length})`, act.reviews.length ? `<div class="list">${act.reviews.map((p) => pr(p)).join("")}</div>` : `<div class="muted">Nothing waiting.</div>`)}
+      ${panel(`Your open PRs (${act.mine.length})`, act.mine.length ? `<div class="list">${act.mine.map((p) => pr(p, decision(p.review_decision))).join("")}</div>` : `<div class="muted">None open.</div>`)}
+    </div>
+    ${panel("Builds on the default branch", `<div class="list">${act.builds.map((b) => `<div class="item"><span class="dot ${bcolor(b.state)}"></span>
+      <div class="grow"><b>${esc(b.repo.split("/").pop())}</b> <span class="muted">${esc(b.commit_title || "")}</span>
+      ${b.checks.filter((c) => ["FAILURE", "ERROR"].includes(c.state)).map((c) => `<div class="err" style="font-size:12px">✗ ${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.name)}</a>` : esc(c.name)}</div>`).join("")}</div>
+      <span>${blabel(b.state)}</span></div>`).join("")}</div>
+      <div class="muted" style="font-size:12px;margin-top:6px">Checked ${ago(act.fetched_at)} · every 5 minutes · includes GitHub Actions, Xcode Cloud and other checks.</div>`,
+      `<button class="sm" id="gh-now">Check now</button>`)}`;
+  const repos = (snap?.rows || []).filter((x) => x.github && !x.github.isArchived)
+    .sort((a, b) => (b.github.pushedAt || "").localeCompare(a.github.pushedAt || ""));
+  const watchHtml = `<div class="row" style="margin-bottom:6px"><button class="sm" id="w-active">Active in last 30 days</button><button class="sm" id="w-none">None</button></div>
+    <div class="list">${repos.map((x) => `<label class="item" style="cursor:pointer"><input type="checkbox" data-w="${esc(x.github.nameWithOwner)}" ${watched.has(x.github.nameWithOwner) ? "checked" : ""}>
+      <span class="grow">${esc(x.github.nameWithOwner)}</span><span class="muted">pushed ${ago(x.github.pushedAt)}</span></label>`).join("")}</div>`;
+  el.innerHTML = body + panel(`Watched repos (${watched.size})`, watchHtml);
+}
+$("#view-github").addEventListener("click", async (e) => {
+  try {
+    if (e.target.id === "gh-now") { await post("/api/github/activity/refresh"); toast("Checking GitHub…"); setTimeout(loadGitHub, 5000); }
+    if (e.target.id === "w-active" || e.target.id === "w-none") {
+      const cutoff = Date.now() - 30 * 86400e3;
+      const repos = e.target.id === "w-none" ? [] : (snap?.rows || []).filter((x) => x.github && new Date(x.github.pushedAt).getTime() > cutoff).map((x) => x.github.nameWithOwner);
+      await post("/api/github/watch", {repos}, "PUT"); setTimeout(loadGitHub, 4000); loadGitHub();
+    }
+  } catch (err) { toast(err.message, 5000); }
+});
+$("#view-github").addEventListener("change", async (e) => {
+  if (!e.target.dataset.w) return;
+  const repos = [...document.querySelectorAll("[data-w]")].filter((c) => c.checked).map((c) => c.dataset.w);
+  try { await post("/api/github/watch", {repos}, "PUT"); setTimeout(loadGitHub, 5000); } catch (err) { toast(err.message, 5000); }
+});
+
+/* ---- Machines ---- */
+async function loadMachines(detail) {
+  const el = $("#view-machines");
+  const f = await api("/api/federation").catch(() => null);
+  if (!f) { el.innerHTML = panel("Machines", `<div class="muted">Unavailable.</div>`); return; }
+  setCount("#n-machines", f.machines.filter((m) => m.stale).length, true);
+  if (V.view !== "machines") return;
+  const rep = f.reporting;
+  const reporting = rep ? panel("Reporting to the primary", `<div class="item" style="display:flex;gap:10px;align-items:center">
+      <span class="dot ${rep.error ? "d-bad" : rep.last_ok ? "d-good" : "d-muted"}"></span>
+      <div class="grow">${esc(rep.primary)}<div class="${rep.error ? "err" : "muted"}" style="font-size:12px">${esc(rep.error || (rep.last_ok ? "Last report " + ago(rep.last_ok) : "Not sent yet"))}</div></div>
+      ${V.local ? `<button class="sm" id="fed-push">Send now</button>` : ""}</div>`) : "";
+  const machines = f.machines.length ? `<div class="list">${f.machines.map((m) => `<div class="item">
+      <span class="dot ${m.stale ? "d-muted" : "d-good"}"></span>
+      <div class="grow"><b>${esc(m.name)}</b> <span class="muted">${esc(m.platform || "")}</span>
+        <div class="muted" style="font-size:12px">${m.last_seen ? "last report " + ago(m.last_seen) : "never reported"}${m.stale && m.last_seen ? " · stale" : ""}</div></div>
+      <span>${m.repos} repos · ${m.dirty ? `<span class="dirty">${m.dirty} dirty</span>` : "0 dirty"} · ${m.unpushed ? `<span class="ahead">${m.unpushed} unpushed</span>` : "0 unpushed"}</span>
+      <button class="sm" data-m="show" data-name="${esc(m.name)}">Repos</button>
+      ${V.local ? `<button class="sm" data-m="remove" data-name="${esc(m.name)}">Remove</button>` : ""}</div>`).join("")}</div>`
+    : `<div class="muted">No other machines report here yet.</div>`;
+  const add = V.local ? `<div class="row" style="margin-top:10px"><input class="text" id="m-name" placeholder="Windows PC"><button id="m-add">Add machine</button></div>
+      <div class="muted" style="font-size:12px">Gives the machine its own key and shows the config to paste on it. Other machines are view-only here.</div>` : "";
+  let det = "";
+  if (detail) {
+    const d = await api(`/api/federation/machines/${encodeURIComponent(detail)}`).catch(() => null);
+    det = d ? panel(`${esc(d.name)} · ${d.repos.length} repos · as of ${ago(d.last_seen)}`, `<div class="wrap" style="padding:0"><table><thead><tr><th>Repo</th><th>Path</th><th>Branch</th><th class="num">Dirty</th><th class="num">Ahead / behind</th><th>Last commit</th></tr></thead><tbody>
+      ${d.repos.flatMap((r) => r.clones.map((c) => `<tr><td><b>${esc(r.name)}</b> ${r.bucket === "local_only" ? '<span class="badge b-info">local only</span>' : ""}</td>
+        <td class="path">${esc(c.path)}</td><td class="mono">${esc(c.branch || (c.detached ? "detached" : ""))}</td>
+        <td class="num">${c.dirty ? `<span class="dirty">${c.dirty}</span>` : "0"}</td>
+        <td class="num">${c.ahead == null ? "—" : ([c.ahead ? `<span class="ahead">↑${c.ahead}</span>` : "", c.behind ? `<span class="behind">↓${c.behind}</span>` : ""].join(" ").trim() || "✓")}</td>
+        <td>${when(c.last_commit_date)}</td></tr>`)).join("")}</tbody></table></div>`) : "";
+  }
+  el.innerHTML = panel(`This machine: ${esc(f.machine)}`, `<div class="muted">Each machine runs its own fltdck. Machines listed below report their repos here.</div>`)
+    + reporting + panel("Other machines", machines + add) + det + `<div id="m-snippet"></div>`;
+}
+$("#view-machines").addEventListener("click", async (e) => {
+  const m = e.target.closest("[data-m]");
+  try {
+    if (e.target.id === "fed-push") { const r = await post("/api/federation/push"); toast(r.ok ? "Report sent" : r.error, 5000); return loadMachines(); }
+    if (e.target.id === "m-add") {
+      const name = $("#m-name").value.trim(); if (!name) return;
+      const r = await post("/api/federation/machines", {name});
+      await loadMachines();
+      $("#m-snippet").innerHTML = panel(`Config for ${esc(r.name)}`, `<div>On ${esc(r.name)}, paste this at the end of its config.yaml (Windows: <span class="mono">%LOCALAPPDATA%\\fltdck\\config.yaml</span>), then restart fltdck there.</div>
+        <pre class="snippet" id="snip">${esc(r.yaml)}</pre>${r.note ? `<div class="dirty" style="font-size:12px">${esc(r.note)}</div>` : ""}
+        <div class="row"><button id="snip-copy">Copy</button><span class="muted">The key is shown only once.</span></div>`);
+      return;
+    }
+    if (e.target.id === "snip-copy") { await copyText($("#snip").textContent); toast("Copied"); return; }
+    if (m?.dataset.m === "show") return loadMachines(m.dataset.name);
+    if (m?.dataset.m === "remove" && confirm(`Remove ${m.dataset.name}? Its key stops working and its data is deleted here.`)) {
+      await api(`/api/federation/machines/${encodeURIComponent(m.dataset.name)}`, {method: "DELETE"}); return loadMachines();
+    }
+  } catch (err) { toast(err.message, 5000); }
+});
+
+/* ---- Settings: Claude Code setup, Telegram, webhooks ---- */
+async function loadSettings() {
+  const el = $("#view-settings");
+  if (!V.local) { el.innerHTML = panel("Settings", HOST_ONLY); return; }
+  const [setup, tg, integ] = await Promise.all([api("/api/claude/setup").catch(() => null),
+    api("/api/telegram").catch(() => null), api("/api/integrations").catch(() => null)]);
+  if (V.view !== "settings") return;
+  const folders = (snap?.rows || []).filter((r) => r.clones.length).map((r) => r.clones[0].path);
+  const step = (n, done, title, detail, btn) => `<div class="step ${done ? "done" : ""}"><div class="num">${done ? "✓" : n}</div>
+      <div class="grow"><b>${title}</b><div class="muted" style="font-size:12px">${detail}</div></div>${done ? "" : btn}</div>`;
+  const s = setup || {};
+  const claudeHtml = `
+    ${step(1, s.installed, "Install the Claude Code CLI", s.installed ? esc(`${s.version || "installed"} · ${s.path}`) : "Opens a terminal running the official installer.",
+      `<button class="sm" data-t="install">Install…</button>${V.platform === "mac" && s.homebrew_available ? ' <button class="sm" data-t="install_brew">Homebrew…</button>' : ""}`)}
+    ${step(2, s.eligible === true, "Sign in", s.eligible === true ? "Signed in; Remote Control is available." : esc(s.eligible_detail || "Runs claude auth login: finish the sign-in in your browser."),
+      `<button class="sm" data-t="signin" ${s.installed ? "" : "disabled"}>Sign in…</button>`)}
+    ${step(3, s.remote_control_confirmed, "Accept Remote Control (one time)", s.remote_control_confirmed ? "Done." : "Answer “y”, and when a session link appears press Ctrl+C.",
+      `<button class="sm" data-t="accept_rc" ${s.eligible ? "" : "disabled"}>Accept…</button>`)}
+    <div class="row">Folder for steps 2–3: <select class="text" id="t-folder">${folders.map((p) => `<option value="${esc(p)}">${esc(tilde(p))}</option>`).join("")}</select>
+      <button class="sm" id="t-check">Check again</button></div>`;
+  const noisy = new Set(["repo.uncommitted", "claude.remote_restored", "remote.host_restarted", "ci.fixed", "fltdck.test"]);
+  const types = Object.entries(integ?.event_types || {}).filter(([t]) => t !== "fltdck.test");
+  const chosen = new Set(tg?.events ?? types.map(([t]) => t).filter((t) => !noisy.has(t)));
+  const tgHtml = !tg ? "" : `
+    ${step(1, tg.configured, "Create a bot", tg.configured ? esc(`Connected to @${tg.bot || "your bot"} (token ${tg.token_hint})`) : `In Telegram, message <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a>, send /newbot, copy the token. Use a separate bot from Hermes's.`,
+      `<input class="text" id="tg-token" type="password" placeholder="Bot token"> <button class="sm" id="tg-save">Connect</button>`)}
+    ${step(2, !!tg.chat_id, "Link your chat", tg.chat_id ? `Sending to ${esc(tg.chat_name || "your chat")}.` : "Send any message to your bot, then:",
+      `<button class="sm" id="tg-detect" ${tg.configured ? "" : "disabled"}>Find my chat</button>`)}
+    <div id="tg-found"></div>
+    ${tg.chat_id ? `<div class="row"><label><input type="checkbox" id="tg-enabled" ${tg.enabled ? "checked" : ""}> Send alerts to Telegram</label>
+      <span class="${tg.error ? "err" : "muted"}" style="font-size:12px">${esc(tg.error || (tg.polling ? "Listening for buttons and commands" : "Not listening"))}</span>
+      <button class="sm" id="tg-test">Send test</button></div>
+      <div class="list" style="margin-top:6px">${types.map(([t, d]) => `<label class="item"><input type="checkbox" data-tge="${esc(t)}" ${chosen.has(t) ? "checked" : ""}><span class="grow">${esc(d)}</span><span class="muted mono">${esc(t)}</span></label>`).join("")}</div>` : ""}`;
+  const hooks = integ?.webhooks || [];
+  const hookHtml = hooks.length ? `<div class="list">${hooks.map((h) => { const last = (integ.deliveries || []).find((d) => d.webhook === h.name);
+      return `<div class="item"><span class="dot ${h.enabled ? "d-good" : "d-muted"}"></span><div class="grow"><b>${esc(h.name)}</b><div class="muted mono">${esc(h.url)}</div></div>
+        <span class="${last ? (last.ok ? "ok" : "err") : "muted"}">${last ? (last.ok ? "last: OK" : "last: " + esc(last.error || "failed")) : (h.enabled ? "no deliveries yet" : "disabled")}</span></div>`; }).join("")}</div>`
+    : `<div class="muted">None configured (integrations.webhooks in config.yaml).</div>`;
+  el.innerHTML = panel("Claude Code · Remote Control setup", claudeHtml) + panel("Telegram", tgHtml)
+    + panel("Webhooks", hookHtml + `<div class="row" style="margin-top:8px"><button class="sm" id="ev-test">Send test event</button><span class="muted">Daily summary: ${esc(integ?.digest_time || "off")}</span></div>`);
+}
+$("#view-settings").addEventListener("click", async (e) => {
+  const t = e.target.closest("[data-t]");
+  try {
+    if (t) { await post("/api/terminal", {step: t.dataset.t, folder: t.dataset.t === "install" || t.dataset.t === "install_brew" ? null : $("#t-folder")?.value || null});
+             toast("Opened a terminal; come back and press Check again", 5000); return; }
+    if (e.target.id === "t-check") { await api("/api/claude/setup?refresh=true"); return loadSettings(); }
+    if (e.target.id === "tg-save") { await post("/api/telegram/token", {token: $("#tg-token").value.trim()}); toast("Bot connected"); return loadSettings(); }
+    if (e.target.id === "tg-detect") {
+      const c = await post("/api/telegram/detect");
+      $("#tg-found").innerHTML = `<div class="row">Found <b>${esc(c.name || "")}</b> ${c.username ? "@" + esc(c.username) : ""} <button class="sm" id="tg-use" data-id="${c.chat_id}" data-name="${esc(c.name || "")}">Use this chat</button></div>`;
+      return;
+    }
+    if (e.target.id === "tg-use") { await post("/api/telegram/chat", {chat_id: Number(e.target.dataset.id), name: e.target.dataset.name}); toast("Linked; check Telegram"); return loadSettings(); }
+    if (e.target.id === "tg-test" || e.target.id === "ev-test") { await post("/api/integrations/test"); toast("Test sent"); return; }
+  } catch (err) { toast(err.message, 6000); }
+});
+$("#view-settings").addEventListener("change", async (e) => {
+  try {
+    if (e.target.id === "tg-enabled") await post("/api/telegram", {enabled: e.target.checked}, "PUT");
+    if (e.target.dataset.tge) await post("/api/telegram", {events: [...document.querySelectorAll("[data-tge]")].filter((c) => c.checked).map((c) => c.dataset.tge)}, "PUT");
+  } catch (err) { toast(err.message, 5000); }
+});
+
+/* ---- Back up to GitHub (Repos tab) ---- */
+$("#rows").addEventListener("click", async (e) => {
+  const b = e.target.closest('button[data-act="backup"]');
+  if (!b) return;
+  modal(`<h3>Back up to GitHub</h3><div class="muted"><span class="spin"></span>Checking the repo…</div>`);
+  let p;
+  try { p = await api(`/api/backup/preview?path=${encodeURIComponent(b.dataset.path)}`); }
+  catch (err) { return modal(`<h3>Back up to GitHub</h3><div class="err">${esc(err.message)}</div><div class="row"><button onclick="modal('')">Close</button></div>`); }
+  const flag = (f) => ({secret: '<span class="badge b-bad">secret?</span>', too_large: '<span class="badge b-bad">over 100 MB</span>', large: '<span class="badge b-warn">large</span>', junk: '<span class="badge b-neutral">build/deps</span>', local: '<span class="badge b-info">local config</span>'}[f] || "");
+  modal(`<h3>Back up ${esc(b.dataset.path.split(/[\\/]/).pop())} to GitHub</h3>
+    <div class="row"><span class="mono muted">github.com/${esc(p.owner)}/</span><input class="text" id="bk-name" value="${esc(p.suggested_name)}">
+      <select class="text" id="bk-vis"><option value="1">Private</option><option value="0">Public</option></select></div>
+    ${p.name_taken ? `<div class="dirty" style="font-size:12px">${esc(p.name_taken)} already exists, so a different name is suggested.</div>` : ""}
+    <div>${p.commits ? `${p.commits} commit(s) on ${esc(p.branch || "HEAD")} will be pushed.` : "No commits yet: only the files you tick are backed up."}
+      ${p.history.too_large.length ? `<div class="err">History has files over 100 MB; the push would fail.</div>` : ""}
+      ${p.history.secrets.length ? `<div class="dirty">Already committed and will be uploaded: ${esc(p.history.secrets.slice(0, 4).join(", "))}</div>` : ""}</div>
+    <div class="row"><b>Uncommitted files</b> <span class="muted">go to branch ${esc(p.backup_branch)} only if ticked</span>
+      <button class="sm" id="bk-safe">Select unflagged</button><button class="sm" id="bk-none">None</button></div>
+    <div class="list" style="max-height:260px;overflow:auto">${p.uncommitted.map((u) => `<label class="item"><input type="checkbox" data-bk="${esc(u.path)}">
+      <span class="grow mono">${esc(u.path)} <span class="muted">${esc(u.status)}</span></span>${u.flags.map(flag).join("")}<span class="muted">${fmtBytes(u.size)}</span></label>`).join("") || '<span class="muted">Nothing uncommitted.</span>'}</div>
+    <div class="row"><button class="primary" id="bk-go" ${p.history.too_large.length ? "disabled" : ""}>Create repo and push</button><button onclick="modal('')">Cancel</button><span id="bk-msg"></span></div>`);
+  $("#bk-safe").onclick = () => document.querySelectorAll("[data-bk]").forEach((c) => {
+    const u = p.uncommitted.find((x) => x.path === c.dataset.bk); c.checked = !u.flags.length && u.status !== "deleted"; });
+  $("#bk-none").onclick = () => document.querySelectorAll("[data-bk]").forEach((c) => c.checked = false);
+  $("#bk-go").onclick = async () => {
+    const include = [...document.querySelectorAll("[data-bk]")].filter((c) => c.checked).map((c) => c.dataset.bk);
+    const priv = $("#bk-vis").value === "1", name = $("#bk-name").value.trim();
+    const secret = p.uncommitted.some((u) => include.includes(u.path) && u.flags.includes("secret"));
+    if (!confirm(`Create ${priv ? "private" : "PUBLIC"} repo ${p.owner}/${name} and push?${secret ? "\n\n⚠️ You selected secret-looking files." : ""}${priv ? "" : "\n\n⚠️ Anyone can see public repos."}`)) return;
+    $("#bk-go").disabled = true; $("#bk-msg").innerHTML = '<span class="spin"></span>Pushing…';
+    try {
+      const r = await post("/api/backup", {path: p.path, name, private: priv, include});
+      modal(`<h3 class="ok">Backed up to ${esc(r.repo)}</h3><div>Pushed: ${esc(r.branches.join(", "))}</div>
+        <div class="row"><a href="https://github.com/${esc(r.repo)}" target="_blank" rel="noopener"><button>Open on GitHub</button></a><button onclick="modal('')">Done</button></div>`);
+      setTimeout(() => api("/api/snapshot").then((d) => setSnapshot(d.snapshot)), 8000);
+    } catch (err) { $("#bk-go").disabled = false; $("#bk-msg").innerHTML = `<span class="err">${esc(err.message)}</span>`; }
+  };
+});
+
+/* ---- Docker ---- */
+const svg = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const IC = {
+  search: svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+  apps: svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
+  box: svg('<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>'),
+  cpu: svg('<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>'),
+  mem: svg('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>'),
+  disk: svg('<path d="M3 13h18M5.5 5h13L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5z"/><path d="M7 16.5h.01M11 16.5h.01"/>'),
+  ext: svg('<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'),
+  logs: svg('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/>'),
+  more: svg('<circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="19" cy="12" r="1.2" fill="currentColor"/>'),
+  chev: svg('<path d="m9 6 6 6-6 6"/>'),
+  plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  table: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/>'),
+  layers: svg('<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>'),
+  clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  nolink: svg('<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>'),
+  folder: svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
+};
+const PALETTE = [["#8b5cf6", "#a78bfa"], ["#3b82f6", "#60a5fa"], ["#ec4899", "#f472b6"], ["#f59e0b", "#fbbf24"],
+                 ["#10b981", "#34d399"], ["#ef4444", "#f87171"], ["#06b6d4", "#22d3ee"], ["#6366f1", "#818cf8"]];
+const DK = (() => {
+  const base = {q: "", layout: "cards", filter: "all", sel: null, tab: "services", expanded: false, logsFor: null, logs: "", menu: null, data: null};
+  try { return Object.assign(base, JSON.parse(localStorage.getItem("fltdck.docker")) || {}, {menu: null, logs: "", data: null}); } catch { return base; }
+})();
+const saveDk = () => { try { localStorage.setItem("fltdck.docker", JSON.stringify({q: DK.q, layout: DK.layout, filter: DK.filter, sel: DK.sel, tab: DK.tab})); } catch {} };
+
+const dkProblem = (c) => c.health === "unhealthy" || c.state === "restarting" || c.oom_killed ||
+  (["exited", "dead"].includes(c.state) && ![0, 130, 137, 143].includes(c.exit_code));
+const dkHref = (l) => {
+  if (l.scope === "local" && !V.local) return null;   // bound to 127.0.0.1: only works on the Docker machine
+  if (l.scope === "all" && !V.local) return l.url.replace("://localhost", "://" + (location.hostname.includes(":") ? `[${location.hostname}]` : location.hostname));
+  return l.url;
+};
+const titleCase = (s) => (s || "").replace(/[-_]+/g, " ").replace(/\b\w/g, (m) => m.toUpperCase());
+const hue = (s) => [...(s || "?")].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % PALETTE.length;
+const avatar = (name, lg) => { const [a, b] = PALETTE[hue(name)];
+  return `<div class="avatar${lg ? " lg" : ""}" style="background:linear-gradient(135deg, ${a}, ${b})">${esc((name || "?").replace(/[^a-z0-9]/gi, "").charAt(0).toUpperCase() || "?")}</div>`; };
+const upFor = (c) => c.state === "running" ? "Up " + ago(c.started_at).replace(" ago", "") : c.state === "exited" ? `Exited ${ago(c.finished_at)}` : titleCase(c.state);
+
+/* Turn projects (and loose containers) into "apps". */
+function dkApps(d) {
+  const byId = Object.fromEntries(d.containers.map((c) => [c.id, c]));
+  const rows = Object.fromEntries((snap?.rows || []).map((r) => [r.key, r]));
+  const apps = [];
+  for (const p of d.projects) {
+    const cs = p.containers.map((id) => byId[id]).filter(Boolean);
+    if (p.name) apps.push({key: "p:" + p.name, project: p.name, name: p.name, cs, dir: p.working_dir, repo_key: p.repo_key, repo_name: p.repo_name});
+    else cs.forEach((c) => apps.push({key: "c:" + c.name, project: null, name: c.name, cs: [c], dir: c.working_dir, repo_key: c.repo_key, repo_name: c.repo_name, standalone: true}));
+  }
+  for (const a of apps) {
+    const running = a.cs.filter((c) => c.state === "running").length;
+    a.running = running;
+    a.problem = a.cs.some(dkProblem);
+    a.status = a.problem ? ["bad", a.cs.some((c) => c.health === "unhealthy") ? "Unhealthy" : "Crashed"]
+      : running === a.cs.length ? ["run", "Running"] : running ? ["part", `${running}/${a.cs.length} running`] : ["stop", "Stopped"];
+    a.cpu = a.cs.reduce((n, c) => n + (c.stats?.cpu || 0), 0);
+    a.mem = a.cs.reduce((n, c) => n + (c.stats?.mem || 0), 0);
+    const gh = rows[a.repo_key]?.github;
+    const img = a.cs[0]?.image.split("/").pop();
+    a.desc = gh?.description || (a.standalone ? `Standalone · ${img}` : a.cs.map((c) => c.service || c.name).slice(0, 4).join(" · "));
+    a.title = a.repo_name && a.repo_name.toLowerCase() === a.name.toLowerCase() ? a.repo_name : a.name;
+    a.main = dkMain(a);
+    a.link = a.main?.links.find((l) => dkHref(l)) || a.cs.flatMap((c) => c.links).find((l) => dkHref(l)) || null;
+    a.lastExit = a.cs.map((c) => c.finished_at).filter(Boolean).sort().pop();
+  }
+  const order = {bad: 0, run: 1, part: 2, stop: 3};
+  return apps.sort((x, y) => order[x.status[0]] - order[y.status[0]] || x.title.localeCompare(y.title));
+}
+/* The container people mean when they say "open the app": same name as the project, a web-ish service, or the first with a link. */
+function dkMain(a) {
+  const web = ["web", "app", "frontend", "ui", "client", "site", "nginx", "server", "api"];
+  return a.cs.find((c) => c.links.length && (c.service === a.name || c.name === a.name))
+    || web.map((w) => a.cs.find((c) => c.links.length && c.service === w)).find(Boolean)
+    || a.cs.find((c) => c.links.length) || a.cs[0];
+}
+
+function spark(values, color) {
+  if (values.length < 4) return `<svg class="dk-spark"></svg>`;   // needs a couple of minutes of samples
+  const w = 160, h = 26, max = Math.max(...values), min = Math.min(...values), span = max - min || 1;
+  const pts = values.map((v, i) => [(i / (values.length - 1)) * w, h - 3 - ((v - min) / span) * (h - 6)]);
+  const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
+  return `<svg class="dk-spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+    <path d="${line}L${w},${h}L0,${h}Z" fill="${color}" opacity=".12"/><path d="${line}" fill="none" stroke="${color}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+function dkStatsHtml(d, apps) {
+  const s = d.summary, t = d.totals || {}, hist = d.history || [];
+  const running = apps.filter((a) => a.running).length;
+  const card = (tone, icon, v, l, sub, extra = "") => `<div class="dk-stat"><div class="dk-ico ${tone}">${icon}</div>
+    <div class="body"><div class="v">${v}</div><div class="l">${l}</div>${sub ? `<div class="s">${sub}</div>` : ""}${extra}</div></div>`;
+  const disk = d.disk;
+  return `<div class="dk-stats">
+    ${card(s.unhealthy + s.crashed ? "t-amber" : "t-green", IC.apps, running, "Apps running", `${apps.length - running} stopped${s.unhealthy + s.crashed ? ` · <span class="err">${s.unhealthy + s.crashed} need attention</span>` : ""}`)}
+    ${card("t-blue", IC.box, s.total, "Containers", `${s.running} running · ${s.stopped} stopped`)}
+    ${card("t-purple", IC.cpu, `${(t.cpu ?? 0).toFixed(1)}%`, "CPU usage", "", spark(hist.map((h) => h.cpu), "var(--good)"))}
+    ${card("t-blue", IC.mem, t.mem ? fmtBytes(t.mem) : "—", "Memory usage", t.mem_limit ? `of ${fmtBytes(t.mem_limit)}` : "", spark(hist.map((h) => h.mem), "var(--accent)"))}
+    ${card("t-gray", IC.disk, disk ? fmtBytes(disk.total) : "—", "Disk usage",
+       disk ? `<span title="Images ${fmtBytes(disk.images?.size || 0)} · volumes ${fmtBytes(disk.volumes?.size || 0)} · build cache ${fmtBytes(disk.build_cache?.size || 0)} (reclaimable: ${fmtBytes((disk.images?.reclaimable || 0) + (disk.build_cache?.reclaimable || 0) + (disk.volumes?.reclaimable || 0))})">${fmtBytes(disk.images?.size || 0)} images · ${fmtBytes(disk.volumes?.size || 0)} volumes</span>` : "measuring…")}
+  </div>`;
+}
+
+function urlHtml(a) {
+  if (a.link) { const href = dkHref(a.link);
+    return `<a class="app-url" href="${esc(href)}" target="_blank" rel="noopener" data-stop>${esc(href.replace(/^https?:\/\//, a.link.scope === "custom" ? "" : "http://"))}${IC.ext}</a>`; }
+  const local = a.cs.flatMap((c) => c.links).find((l) => l.scope === "local");
+  return local ? `<span class="app-url none" title="Bound to 127.0.0.1: open it on the computer running Docker">${IC.nolink} localhost:${local.port} (that computer only)</span>`
+               : `<span class="app-url none">${IC.nolink} No URL</span>`;
+}
+
+function appMenu(a, d, prefix = "app:") {
+  if (DK.menu !== prefix + a.key) return "";
+  const items = [];
+  if (a.link) items.push(`<a href="${esc(dkHref(a.link))}" target="_blank" rel="noopener">Open app</a>`);
+  items.push(`<button data-act="detail" data-app="${esc(a.key)}">Show services</button>`);
+  if (d.can_read_logs) items.push(`<button data-act="applogs" data-app="${esc(a.key)}">View logs</button>`);
+  if (a.repo_key) items.push(`<button data-act="repo" data-repo="${esc(a.repo_key)}">Show repo</button>`);
+  if (d.can_act) {
+    items.push("<hr>");
+    if (a.running < a.cs.length) items.push(`<button data-act="app-start" data-app="${esc(a.key)}">Start${a.cs.length > 1 ? " all" : ""}</button>`);
+    if (a.running) items.push(`<button data-act="app-restart" data-app="${esc(a.key)}">Restart${a.cs.length > 1 ? " all" : ""}</button>`,
+                              `<button class="danger" data-act="app-stop" data-app="${esc(a.key)}">Stop${a.cs.length > 1 ? " all" : ""}</button>`);
+  }
+  return `<div class="menu">${items.join("")}</div>`;
+}
+
+function cardHtml(a, d) {
+  const sel = DK.sel === a.key;
+  const meta = a.running
+    ? `<span>${IC.layers}${a.cs.length} container${a.cs.length === 1 ? "" : "s"}</span><span>${IC.mem}${fmtBytes(a.mem || 0)} RAM</span>
+       <span>${IC.cpu}${a.cpu.toFixed(1)}% CPU</span>${a.repo_name ? `<span>${IC.folder}${esc(a.repo_name)}</span>` : "<span></span>"}`
+    : `<span>${IC.layers}${a.cs.length} container${a.cs.length === 1 ? "" : "s"}</span><span>${IC.clock}${a.lastExit ? "Exited " + ago(a.lastExit) : "Not started"}</span>`;
+  return `<div class="app-card${sel ? " sel" : ""}" data-app="${esc(a.key)}">
+    <div class="app-top">${avatar(a.name)}
+      <div style="flex:1;min-width:0"><div class="app-name">${esc(a.title)} <span class="pill ${a.status[0]}">${esc(a.status[1])}</span></div>
+        <div class="app-desc" title="${esc(a.desc)}">${esc(a.desc)}</div>${urlHtml(a)}</div>
+      <div class="menu-wrap"><button class="ibtn" data-act="menu" data-menu="app:${esc(a.key)}" title="Actions">${IC.more}</button>${appMenu(a, d)}</div></div>
+    <div class="app-foot"><div class="dk-meta">${meta}</div><button class="ibtn round" data-act="detail" data-app="${esc(a.key)}" title="Show services">${IC.chev}</button></div>
+  </div>`;
+}
+
+function tableHtml(apps) {
+  return `<div class="detail" style="overflow-x:auto"><table class="apps-table"><thead><tr><th>App</th><th>Status</th><th>URL</th><th>Containers</th><th>CPU</th><th>Memory</th><th></th></tr></thead><tbody>
+    ${apps.map((a) => `<tr class="app-row${DK.sel === a.key ? " sel" : ""}" data-app="${esc(a.key)}">
+      <td><div style="display:flex;gap:10px;align-items:center">${avatar(a.name)}<div><b>${esc(a.title)}</b><div class="muted" style="font-size:12px;max-width:260px;overflow:hidden;text-overflow:ellipsis">${esc(a.desc)}</div></div></div></td>
+      <td><span class="pill ${a.status[0]}">${esc(a.status[1])}</span></td><td>${urlHtml(a)}</td>
+      <td>${a.running}/${a.cs.length}</td><td>${a.running ? a.cpu.toFixed(1) + "%" : "—"}</td><td>${a.running ? fmtBytes(a.mem || 0) : "—"}</td>
+      <td><button class="ibtn" data-act="detail" data-app="${esc(a.key)}">${IC.chev}</button></td></tr>`).join("")}
+  </tbody></table></div>`;
+}
+
+function portsHtml(c) {
+  const linked = new Set(c.links.map((l) => l.port));
+  const links = c.links.map((l) => { const href = dkHref(l);
+    const p = c.ports.find((x) => x.public === l.port);
+    const text = l.label || (p ? `${p.public} → ${p.private}` : l.url.replace(/^\w+:\/\//, ""));
+    return href ? `<a class="port" href="${esc(href)}" target="_blank" rel="noopener" title="${esc(href)}">${esc(text)}${IC.ext}</a>`
+                : `<span class="port off" title="Bound to 127.0.0.1: only reachable on the computer running Docker">${esc(text)}</span>`; });
+  const rest = c.ports.filter((p) => !linked.has(p.public)).map((p) =>
+    `<span class="port off" title="${p.scope === "local" ? "This computer only" : "All interfaces"}">${p.public} → ${p.private}${p.proto === "udp" ? "/udp" : ""}</span>`);
+  return [...links, ...rest].join("") || `<span class="muted">—</span>`;
+}
+
+function svcMenu(c, d) {
+  if (DK.menu !== "c:" + c.id) return "";
+  const items = [];
+  if (d.can_act) {
+    if (c.state === "running") items.push(`<button data-act="c-restart" data-id="${c.id}">Restart</button>`, `<button data-act="c-pause" data-id="${c.id}">Pause</button>`,
+                                          `<button class="danger" data-act="c-stop" data-id="${c.id}" data-name="${esc(c.name)}">Stop</button>`);
+    else if (c.state === "paused") items.push(`<button data-act="c-unpause" data-id="${c.id}">Resume</button>`);
+    else items.push(`<button data-act="c-start" data-id="${c.id}">Start</button>`);
+    items.push("<hr>");
+  }
+  items.push(`<button data-act="copy" data-text="${esc(c.id)}">Copy container ID</button>`, `<button data-act="copy" data-text="${esc(c.image)}">Copy image name</button>`);
+  if (c.health_output) items.push(`<button data-act="toast" data-text="${esc(c.health_output)}">Show health check output</button>`);
+  return `<div class="menu">${items.join("")}</div>`;
+}
+
+function detailHtml(a, d) {
+  if (!a) return "";
+  const shown = DK.expanded ? a.cs : a.cs.slice(0, 6);
+  const rows = shown.map((c) => {
+    const dot = dkProblem(c) ? "d-bad" : c.state === "running" ? (c.health === "starting" ? "d-warn" : "d-good") : "d-muted";
+    const label = c.health === "unhealthy" ? "Unhealthy" : c.state === "running" ? (c.health === "starting" ? "Starting" : "Running")
+      : c.state === "exited" ? (dkProblem(c) ? `Exited (${c.exit_code})` : "Stopped") : titleCase(c.state);
+    const first = c.links.map(dkHref).find(Boolean);
+    return `<tr><td class="nm" title="${esc(c.name)}">${IC.box}${esc(c.service || c.name)}${c.restart_count ? ` <span class="muted" style="font-weight:400" title="restarts">↻${c.restart_count}</span>` : ""}</td>
+      <td class="img" title="${esc(c.image)}\n${esc(c.command)}">${esc(c.image.replace(/^(public\.ecr\.aws|docker\.io|ghcr\.io)\//, ""))}</td>
+      <td><span class="st ${dkProblem(c) ? "err" : c.state === "running" ? "ok" : "muted"}" ${c.health_output ? `title="${esc(c.health_output)}"` : ""}><span class="dot ${dot}"></span>${esc(label)}</span></td>
+      <td>${portsHtml(c)}</td>
+      <td>${c.stats ? (c.stats.cpu ?? 0).toFixed(1) + "%" : "—"}</td><td>${c.stats?.mem != null ? fmtBytes(c.stats.mem) : "—"}</td>
+      <td>${esc(upFor(c))}</td>
+      <td><div class="acts">
+        ${first ? `<a class="ibtn" href="${esc(first)}" target="_blank" rel="noopener" title="Open ${esc(first)}">${IC.ext}</a>` : `<button class="ibtn" disabled title="No URL">${IC.ext}</button>`}
+        ${d.can_read_logs ? `<button class="ibtn" data-act="logs" data-id="${c.id}" title="Logs">${IC.logs}</button>` : ""}
+        <div class="menu-wrap"><button class="ibtn" data-act="menu" data-menu="c:${c.id}" title="More">${IC.more}</button>${svcMenu(c, d)}</div></div></td></tr>`;
+  }).join("");
+  const more = a.cs.length > 6 ? `<button class="more" data-act="expand">${DK.expanded ? "Show fewer" : `${IC.plus} ${a.cs.length - 6} more container${a.cs.length - 6 === 1 ? "" : "s"}`}</button>` : "";
+  const svcTab = `<div class="svc-wrap"><table class="svc"><thead><tr><th>Name</th><th>Image</th><th>Status</th><th>Ports</th><th>CPU</th><th>Memory</th><th>Uptime</th><th>Actions</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>${more}`;
+  const logTarget = DK.logsFor && a.cs.find((c) => c.id === DK.logsFor) ? DK.logsFor : a.main.id;
+  const logsTab = !d.can_read_logs ? `<div class="hostonly" style="padding:16px 20px">Logs are only shown on the computer running Docker (they can contain secrets).</div>`
+    : `<div class="logbar"><select class="dk-filter" id="dk-logsel">${a.cs.map((c) => `<option value="${c.id}" ${c.id === logTarget ? "selected" : ""}>${esc(c.service || c.name)}</option>`).join("")}</select>
+        <button class="btn" data-act="reload-logs">Reload</button><span class="muted" style="font-size:12px">Last 400 lines</span></div>
+       <pre class="logs" id="dk-logs">${esc(DK.logs || "Loading…")}</pre>`;
+  const acts = `<div class="menu-wrap"><button class="btn" data-act="menu" data-menu="dapp:${esc(a.key)}" title="More">${IC.more}</button>${appMenu(a, d, "dapp:")}</div>`;
+  return `<div class="detail" id="dk-detail">
+    <div class="detail-head">${avatar(a.name, true)}
+      <div class="grow"><h3>${esc(a.title)} <span class="pill ${a.status[0]}">${esc(a.status[1])}</span></h3>
+        ${a.dir ? `<div class="dpath">${esc(tilde(a.dir))}</div>` : ""}<div class="ddesc">${esc(a.desc)}</div></div>
+      <div class="detail-acts">
+        ${a.link ? `<a class="btn soft" href="${esc(dkHref(a.link))}" target="_blank" rel="noopener">${IC.ext}Open app</a>` : ""}
+        ${a.repo_key ? `<button class="btn" data-act="repo" data-repo="${esc(a.repo_key)}">${IC.folder}Repo</button>` : ""}
+        ${d.can_read_logs ? `<button class="btn" data-act="tab" data-tab="logs">${IC.logs}View logs</button>` : ""}
+        ${acts}</div></div>
+    <div class="dtabs"><button class="${DK.tab === "services" ? "on" : ""}" data-act="tab" data-tab="services">${IC.layers}Services <span class="muted">${a.cs.length}</span></button>
+      <button class="${DK.tab === "logs" ? "on" : ""}" data-act="tab" data-tab="logs">${IC.logs}Logs</button></div>
+    ${DK.tab === "logs" ? logsTab : svcTab}</div>`;
+}
+
+async function loadDocker(opts = {}) {
+  const el = $("#view-docker");
+  const d = await api("/api/docker").catch((e) => ({available: false, status: "error", message: e.message, containers: [], projects: [], summary: {}}));
+  DK.data = d;
+  setCount("#n-docker", (d.summary?.unhealthy || 0) + (d.summary?.crashed || 0), true);
+  if (V.view !== "docker") return;
+  if (opts.background && (DK.menu || document.activeElement?.id === "dk-logsel")) return;  // don't yank an open menu
+  renderDocker();
+}
+
+function renderDocker() {
+  const el = $("#view-docker"), d = DK.data;
+  if (!d) return;
+  if (!d.available) {
+    const help = {not_installed: "Install Docker Desktop, OrbStack or Docker Engine, or set <code>docker.cli</code> in the config.",
+                  not_running: "Start Docker and this page updates on its own.", disabled: ""}[d.status] ?? "";
+    el.innerHTML = `<div class="detail dk-empty">${IC.box}<div style="font-size:16px;font-weight:650;color:var(--text)">${d.status === "not_running" ? "Docker isn't running" : "Docker unavailable"}</div>
+      <div>${esc(d.message)}</div>${help ? `<div style="margin-top:6px">${help}</div>` : ""}</div>`;
+    return;
+  }
+  const apps = dkApps(d);
+  const q = DK.q.trim().toLowerCase();
+  const match = (a) => !q || [a.name, a.title, a.desc, a.repo_name, ...a.cs.flatMap((c) => [c.name, c.image, c.service, ...c.ports.map((p) => String(p.public))])]
+    .join(" ").toLowerCase().includes(q);
+  const pass = {all: () => true, running: (a) => a.running > 0, stopped: (a) => a.running < a.cs.length, problems: (a) => a.problem}[DK.filter] || (() => true);
+  const shown = apps.filter((a) => match(a) && pass(a));
+  if (DK.sel && !apps.some((a) => a.key === DK.sel)) DK.sel = null;
+  const sel = apps.find((a) => a.key === DK.sel);
+  const focused = document.activeElement?.id === "dk-q";
+  const pos = focused ? $("#dk-q").selectionStart : null;
+  const logScroll = $("#dk-logs") ? $("#dk-logs").scrollTop : null;
+  el.innerHTML = `
+    <div class="dk-top"><label class="dk-search">${IC.search}<input id="dk-q" type="search" placeholder="Search apps, containers, images, ports…" value="${esc(DK.q)}" autocomplete="off"></label>
+      <span class="dk-engine"><span class="dot d-good"></span><span><b>Docker Engine</b> ${esc(d.engine || "")}</span><span>· ${d.summary.total} containers · ${apps.length} apps</span></span></div>
+    ${dkStatsHtml(d, apps)}
+    <div class="dk-head"><div style="flex:1"><h2>My Apps</h2><div class="sub">Your Docker Compose projects and standalone containers${d.can_act ? "" : " · view only on this device"}</div></div>
+      <div class="seg"><button class="${DK.layout === "cards" ? "on" : ""}" data-act="layout" data-layout="cards">${IC.apps}Cards</button>
+        <button class="${DK.layout === "table" ? "on" : ""}" data-act="layout" data-layout="table">${IC.table}Table</button></div>
+      <select class="dk-filter" id="dk-filter">${[["all", "All apps"], ["running", "Running"], ["stopped", "Stopped"], ["problems", "Needs attention"]]
+        .map(([v, l]) => `<option value="${v}" ${DK.filter === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+    ${!shown.length ? `<div class="detail dk-empty">${IC.search}<div>No apps match.</div></div>`
+      : DK.layout === "table" ? tableHtml(shown) : `<div class="dk-grid">${shown.map((a) => cardHtml(a, d)).join("")}</div>`}
+    ${detailHtml(sel, d)}`;
+  if (focused) { const i = $("#dk-q"); i.focus(); i.setSelectionRange(pos, pos); }
+  if (logScroll != null && $("#dk-logs")) $("#dk-logs").scrollTop = logScroll;
+}
+
+async function dkLoadLogs(id, scroll = true) {
+  DK.logsFor = id; DK.logs = "Loading…"; renderDocker();
+  try { DK.logs = (await api(`/api/docker/containers/${id}/logs?tail=400`)).logs || "(no output)"; }
+  catch (err) { DK.logs = err.message; }
+  renderDocker();
+  const p = $("#dk-logs"); if (p && scroll) p.scrollTop = p.scrollHeight;
+}
+
+$("#view-docker").addEventListener("input", (e) => {
+  if (e.target.id === "dk-q") { DK.q = e.target.value; saveDk(); clearTimeout(DK.t); DK.t = setTimeout(renderDocker, 120); }
+});
+$("#view-docker").addEventListener("change", (e) => {
+  if (e.target.id === "dk-filter") { DK.filter = e.target.value; saveDk(); renderDocker(); }
+  if (e.target.id === "dk-logsel") dkLoadLogs(e.target.value);
+});
+document.addEventListener("click", (e) => {   // click outside closes an open menu
+  if (DK.menu && !e.target.closest(".menu-wrap")) { DK.menu = null; if (V.view === "docker") renderDocker(); }
+});
+$("#view-docker").addEventListener("click", async (e) => {
+  const t = e.target.closest("[data-act]");
+  const card = e.target.closest("[data-app]");
+  if (e.target.closest("a")) return;   // links open normally
+  if (!t && card) { return selectApp(card.dataset.app); }
+  if (!t) return;
+  const {act} = t.dataset;
+  const apps = dkApps(DK.data);
+  const app = apps.find((a) => a.key === t.dataset.app);
+  try {
+    if (act === "menu") { DK.menu = DK.menu === t.dataset.menu ? null : t.dataset.menu; return renderDocker(); }
+    DK.menu = null;
+    if (act === "detail") return selectApp(t.dataset.app, true);
+    if (act === "layout") { DK.layout = t.dataset.layout; saveDk(); return renderDocker(); }
+    if (act === "expand") { DK.expanded = !DK.expanded; return renderDocker(); }
+    if (act === "tab") { DK.tab = t.dataset.tab; saveDk(); if (DK.tab === "logs") { const s = apps.find((a) => a.key === DK.sel); return dkLoadLogs(DK.logsFor && s?.cs.some((c) => c.id === DK.logsFor) ? DK.logsFor : s.main.id); } return renderDocker(); }
+    if (act === "applogs") { DK.sel = app.key; DK.tab = "logs"; saveDk(); await dkLoadLogs(app.main.id); return $("#dk-detail")?.scrollIntoView({behavior: "smooth", block: "start"}); }
+    if (act === "logs") { DK.tab = "logs"; saveDk(); return dkLoadLogs(t.dataset.id); }
+    if (act === "reload-logs") return dkLoadLogs($("#dk-logsel").value);
+    if (act === "repo") { ui.q = (snap?.rows || []).find((x) => x.key === t.dataset.repo)?.name || ""; saveUi(); syncControls(); render(); return showView("repos"); }
+    if (act === "copy") { await copyText(t.dataset.text); return renderDocker(); }
+    if (act === "toast") { toast(t.dataset.text, 6000); return renderDocker(); }
+    if (act.startsWith("app-")) {
+      const verb = act.slice(4);
+      if (verb === "stop" && !confirm(`Stop ${app.title}? Nothing is removed.`)) return renderDocker();
+      toast(`${titleCase(verb === "stop" ? "stopping" : verb + "ing")} ${app.title}…`);
+      renderDocker();
+      if (app.project) await post(`/api/docker/projects/${encodeURIComponent(app.project)}/${verb}`);
+      else await post(`/api/docker/containers/${app.cs[0].id}/${verb}`);
+      toast("Done"); return loadDocker();
+    }
+    if (act.startsWith("c-")) {
+      const verb = act.slice(2);
+      if (verb === "stop" && !confirm(`Stop ${t.dataset.name}?`)) return renderDocker();
+      toast("Working…"); renderDocker();
+      await post(`/api/docker/containers/${t.dataset.id}/${verb}`);
+      toast("Done"); return loadDocker();
+    }
+  } catch (err) { toast(err.message, 5000); loadDocker(); }
+});
+function selectApp(key, scroll) {
+  const changed = DK.sel !== key;
+  DK.sel = key; DK.expanded = false;
+  if (changed) { DK.logs = ""; DK.logsFor = null; if (DK.tab === "logs") DK.tab = "services"; }
+  saveDk(); renderDocker();
+  if (scroll || changed) $("#dk-detail")?.scrollIntoView({behavior: "smooth", block: "nearest"});
+}
+
+/* ---- boot ---- */
+(async function initViews() {
+  try { const st = await api("/api/status"); V.local = !!st.local; V.platform = st.platform || "mac"; } catch {}
+  showView(location.hash.slice(1) || "repos");
+  loadClaude(); loadGitHub(); loadMachines(); loadDocker();   // fill the tab counters
+  if (snap) render();                            // re-render rows now that we know whether we're on the host
+})();
+</script>
+</body>
+</html>

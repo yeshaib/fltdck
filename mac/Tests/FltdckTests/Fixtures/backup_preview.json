@@ -1,0 +1,34 @@
+{
+ "backup_branch": "backup/2026-10-11-1215",
+ "branch": "main",
+ "commits": 0,
+ "existing_remotes": {},
+ "history": {
+  "large": [],
+  "secrets": [],
+  "too_large": []
+ },
+ "name_taken": null,
+ "owner": "alex",
+ "path": "/var/folders/hg/w53c2hhs2rqb6cjmd_w3mvpc0000gn/T/tmp0cx5cj0s/fresh",
+ "remote_name": "origin",
+ "suggested_name": "fresh",
+ "uncommitted": [
+  {
+   "flags": [],
+   "is_dir": false,
+   "path": "notes.md",
+   "size": 6,
+   "status": "untracked"
+  },
+  {
+   "flags": [
+    "secret"
+   ],
+   "is_dir": false,
+   "path": ".env",
+   "size": 11,
+   "status": "untracked"
+  }
+ ]
+}

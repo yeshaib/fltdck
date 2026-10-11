@@ -1,0 +1,214 @@
+"""Fictional demo data ("acme" repos) built with the real internals, so it always matches the live
+format. Used for `fltdck demo` (try the UI or take screenshots without touching your repos) and for
+the Mac app's decoding-test fixtures."""
+
+from __future__ import annotations
+
+import json
+import random
+from datetime import datetime, timedelta, timezone
+
+from . import activity
+from .join import build_rows, summarize
+
+OWNER = "acme"
+
+
+def _iso(dt: datetime) -> str:
+    return dt.isoformat(timespec="seconds")
+
+
+def github_repos(now: datetime) -> list[dict]:
+    spec = [  # name, private, archived, fork, pushed days ago, description
+        ("api", True, False, False, 0.2, "Public REST API and background workers"),
+        ("web", True, False, False, 1, "Customer web app"),
+        ("mobile", True, False, False, 3, "iOS and Android app"),
+        ("infra", True, False, False, 9, "Terraform and deploy scripts"),
+        ("design-system", False, False, False, 12, "Shared UI components"),
+        ("docs", False, False, False, 30, "Product documentation"),
+        ("ml-experiments", True, False, False, 5, "Model training notebooks"),
+        ("legacy-portal", True, True, False, 400, "Old customer portal (archived)"),
+        ("fastapi", False, False, True, 200, "Fork of tiangolo/fastapi"),
+    ]
+    out = []
+    for name, private, archived, fork, days, desc in spec:
+        pushed = now - timedelta(days=days)
+        out.append({"nameWithOwner": f"{OWNER}/{name}", "url": f"https://github.com/{OWNER}/{name}",
+                    "sshUrl": f"git@github.com:{OWNER}/{name}.git", "description": desc, "isPrivate": private,
+                    "isArchived": archived, "isFork": fork, "updatedAt": _iso(pushed), "pushedAt": _iso(pushed),
+                    "defaultBranch": "main"})
+    return out
+
+
+def local_repos(home: str, now: datetime) -> list[dict]:
+    def clone(name, *, remote=True, branch="main", dirty=0, untracked=0, ahead=0, behind=0, days=1.0, msg="Update",
+              detached=False, upstream=True):
+        path = f"{home}/code/{name}"
+        remotes = {"origin": f"git@github.com:{OWNER}/{name}.git"} if remote else {}
+        return {"path": path, "name": name, "worktree": False, "error": None,
+                "branch": None if detached else branch, "detached": detached, "head": "3f9c2e1a7b",
+                "upstream": f"origin/{branch}" if remote and upstream else None,
+                "ahead": ahead if remote and upstream else None, "behind": behind if remote and upstream else None,
+                "upstream_gone": False, "modified": dirty, "untracked": untracked, "conflicts": 0,
+                "remotes": remotes, "origin_url": remotes.get("origin"),
+                "github_keys": [f"{OWNER}/{name}"] if remote else [],
+                "last_commit_date": _iso(now - timedelta(days=days)), "last_commit_msg": msg,
+                "dirty": dirty + untracked}
+    return [
+        clone("api", dirty=3, untracked=1, days=0.1, msg="Add rate limiting to /v2/orders"),
+        clone("web", ahead=2, days=0.5, msg="Checkout: show saved cards"),
+        clone("mobile", behind=4, days=6, msg="Bump build number"),
+        clone("infra", branch="feature/k8s-migration", days=9, msg="Move workers to k8s"),
+        clone("design-system", days=12, msg="Button: focus ring"),
+        clone("prototype", remote=False, untracked=14, days=20, msg="Spike: offline sync"),
+    ]
+
+
+def github_commits(now: datetime, rng: random.Random) -> dict[str, list[tuple[str, str]]]:
+    weights = {"api": 5, "web": 3, "mobile": 2, "infra": 1, "ml-experiments": 1, "design-system": 1}
+    out: dict[str, list[tuple[str, str]]] = {}
+    for name, w in weights.items():
+        commits = []
+        for d in range(activity.DAYS):
+            if d % 7 in (5, 6) and rng.random() < 0.7:  # quieter weekends
+                continue
+            for _ in range(rng.randint(0, w)):
+                ts = now - timedelta(days=d, hours=rng.randint(0, 9))
+                commits.append((f"{rng.getrandbits(160):040x}", _iso(ts)))
+        out[f"{OWNER}/{name}"] = commits
+    return out
+
+
+def snapshot(home: str = "/Users/alex", seed: int = 7) -> dict:
+    """A complete snapshot in the same shape `collect.build_snapshot` produces."""
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    rng = random.Random(seed)
+    gh, loc = github_repos(now), local_repos(home, now)
+    rows = build_rows(gh, loc)
+    commits = github_commits(now, rng)
+    act = activity.build(rows, commits, {})
+    act["error"] = None
+    return {
+        "generated_at": _iso(now - timedelta(minutes=2)), "summary": summarize(rows), "rows": rows,
+        "github_repos": gh, "github_meta": {"login": "alex", "orgs": [OWNER], "warnings": [], "fetched_at": _iso(now)},
+        "github_error": None, "local_repos": loc,
+        "scan_roots": [{"path": f"{home}/code", "exists": True}], "clone_root": f"{home}/code", "home": home,
+        "timings": {"local_s": 0.4, "total_s": 3.1}, "activity": act, "github_commits": commits,
+    }
+
+
+def run(port: int = 8799) -> None:
+    """Serve the dashboard on demo data only: no GitHub calls, no scanning, no Claude data."""
+    import json
+    import tempfile
+    from pathlib import Path
+
+    from .config import Config
+    from .server import run as serve
+
+    tmp = Path(tempfile.mkdtemp(prefix="fltdck-demo-"))
+    (tmp / "snapshot.json").write_text(json.dumps(snapshot()), encoding="utf-8")
+    install_fake_docker()
+    cfg = Config(scan_roots=[tmp], cache_path=tmp / "snapshot.json", host="127.0.0.1", port=port,
+                 claude_enabled=False, integrations={"scan_every_minutes": 0, "digest_time": None},
+                 federation={"machine": "Studio Mac"})  # fictional: never show the real hostname
+    print(f"fltdck demo on http://127.0.0.1:{port} (fictional data in {tmp})")
+    serve(cfg)
+
+
+def docker_containers(home: str = "/Users/alex", now: datetime | None = None) -> list[dict]:
+    """Fictional `docker inspect` output for the Docker tab."""
+    now = now or datetime.now(timezone.utc)
+
+    def c(i, name, image, *, project=None, service=None, workdir=None, ports=(), status="running", health=None,
+          health_out="", exit_code=0, up_days=2.0, restarts=0, cmd=("serve",)):
+        labels = {}
+        if project:
+            labels = {"com.docker.compose.project": project, "com.docker.compose.service": service or name,
+                      "com.docker.compose.project.working_dir": workdir,
+                      "com.docker.compose.project.config_files": f"{workdir}/compose.yaml"}
+        binds: dict = {}
+        for spec in ports:
+            ip, pub, priv = spec
+            binds.setdefault(f"{priv}/tcp", []).append({"HostIp": ip, "HostPort": str(pub)})
+            if ip == "0.0.0.0":
+                binds[f"{priv}/tcp"].append({"HostIp": "::", "HostPort": str(pub)})
+        started = now - timedelta(days=up_days)
+        st = {"Status": status, "ExitCode": exit_code, "OOMKilled": False, "Error": "",
+              "StartedAt": _iso(started), "FinishedAt": _iso(now - timedelta(hours=5)) if status == "exited" else "0001-01-01T00:00:00Z"}
+        if health:
+            st["Health"] = {"Status": health, "Log": [{"Output": health_out}]}
+        return {"Id": f"{i:02x}" * 32, "Name": "/" + name, "Created": _iso(started), "State": st, "RestartCount": restarts,
+                "Config": {"Image": image, "Labels": labels, "Cmd": list(cmd), "Entrypoint": None},
+                "HostConfig": {"RestartPolicy": {"Name": "unless-stopped" if project else "no"}},
+                "NetworkSettings": {"Ports": binds, "Networks": {f"{project or 'bridge'}_default": {}}}, "Mounts": [],
+                "Platform": "linux"}
+
+    api, web, mon = f"{home}/code/api", f"{home}/code/web", f"{home}/code/infra/monitoring"
+    return [
+        c(1, "api-app-1", "acme/api:dev", project="api", service="app", workdir=api, ports=[("0.0.0.0", 8000, 8000)],
+          health="healthy", cmd=("uvicorn", "app:main", "--reload")),
+        c(2, "api-worker-1", "acme/api:dev", project="api", service="worker", workdir=api, health="unhealthy",
+          health_out="worker heartbeat is 94s old (limit 60s)", cmd=("celery", "worker")),
+        c(3, "api-postgres-1", "postgres:17-alpine", project="api", service="postgres", workdir=api,
+          ports=[("127.0.0.1", 5432, 5432)], health="healthy", cmd=("postgres",)),
+        c(4, "api-redis-1", "redis:7-alpine", project="api", service="redis", workdir=api,
+          ports=[("127.0.0.1", 6379, 6379)], cmd=("redis-server",)),
+        c(5, "web-app-1", "node:22-alpine", project="web", service="app", workdir=web, ports=[("0.0.0.0", 3000, 3000)],
+          health="healthy", up_days=0.3, cmd=("npm", "run", "dev")),
+        c(6, "web-storybook-1", "node:22-alpine", project="web", service="storybook", workdir=web,
+          ports=[("0.0.0.0", 6006, 6006)], status="exited", exit_code=0, cmd=("npm", "run", "storybook")),
+        c(7, "monitoring-grafana-1", "grafana/grafana:12.1.0", project="monitoring", service="grafana", workdir=mon,
+          ports=[("0.0.0.0", 3001, 3000)], health="healthy", up_days=9),
+        c(8, "monitoring-prometheus-1", "prom/prometheus:v3.5.0", project="monitoring", service="prometheus",
+          workdir=mon, ports=[("127.0.0.1", 9090, 9090)], up_days=9),
+        c(9, "n8n", "n8nio/n8n:1.110.1", ports=[("0.0.0.0", 5678, 5678)], health="healthy", up_days=14),
+        c(10, "ollama", "ollama/ollama:0.12.3", ports=[("127.0.0.1", 11434, 11434)], up_days=14),
+        c(11, "pdf-render-test", "acme/pdf-render:local", status="exited", exit_code=1, cmd=("python", "render.py")),
+    ]
+
+
+def install_fake_docker(home: str = "/Users/alex") -> None:
+    """Make fltdck.docker answer from docker_containers() instead of the real Docker engine."""
+    from . import docker as dk
+    data = docker_containers(home)
+    rng = random.Random(3)
+    stats = "\n".join(json.dumps({"ID": d["Id"][:12], "CPUPerc": f"{rng.uniform(0, 14):.2f}%",
+                                  "MemUsage": f"{rng.randint(40, 900)}MiB / 15.6GiB", "MemPerc": f"{rng.uniform(0.3, 6):.2f}%"})
+                      for d in data if d["State"]["Status"] == "running")
+
+    def run(cli, args, timeout=15, both=False):
+        if args[0] == "ps":
+            return "\n".join(d["Id"] for d in data)
+        if args[0] == "inspect":
+            return json.dumps([d for d in data if d["Id"] in args[1:]])
+        if args[0] == "stats":
+            return stats
+        if args[0] == "version":
+            return "28.5.1\n"
+        if args[:2] == ["system", "df"]:
+            return "\n".join(json.dumps(x) for x in [
+                {"Type": "Images", "Size": "9.84GB", "TotalCount": "18", "Reclaimable": "2.1GB (21%)"},
+                {"Type": "Containers", "Size": "3.1MB", "TotalCount": "11", "Reclaimable": "0B"},
+                {"Type": "Local Volumes", "Size": "1.62GB", "TotalCount": "6", "Reclaimable": "120MB (7%)"},
+                {"Type": "Build Cache", "Size": "4.3GB", "TotalCount": "64", "Reclaimable": "4.3GB"}])
+        if args[0] == "logs":
+            return "(demo mode: no logs)\n"
+        raise dk.DockerError("error", "Demo mode: containers can't be changed.")
+
+    orig_init = dk.Docker.__init__
+
+    def init(self, *a, **kw):  # an hour of believable history so the sparklines aren't empty
+        orig_init(self, *a, **kw)
+        import math
+        import time as _t
+        now = int(_t.time())
+        t = dk.totals(dk.parse_stats(stats))
+        self.history = [{"t": now - (119 - i) * 30,
+                         "cpu": round(t["cpu"] * (0.85 + 0.12 * math.sin(i / 9)) + rng.uniform(-2, 2), 1),
+                         "mem": int(t["mem"] * (0.93 + 0.05 * math.sin(i / 14) + rng.uniform(-.01, .01)))} for i in range(120)]
+
+    dk.Docker.__init__ = init
+    dk._run = run
+    dk.find_cli = lambda override=None: "docker"
+    dk._lan_host = "studio-mac.local"

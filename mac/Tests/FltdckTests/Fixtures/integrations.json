@@ -1,0 +1,48 @@
+{
+ "deliveries": [],
+ "digest_time": "08:30",
+ "event_types": {
+  "ci.failed": "A watched repo's default branch build failed",
+  "ci.fixed": "A watched repo's build is passing again",
+  "claude.remote_lost": "A running session lost its Remote Control connection",
+  "claude.remote_restored": "A session's Remote Control connection came back",
+  "claude.waiting": "A Claude Code session finished working and is waiting for you",
+  "digest.daily": "Daily summary",
+  "fltdck.test": "Test event",
+  "github.pushed_elsewhere": "New pushes to a repo you haven't cloned",
+  "pr.review_requested": "Someone requested your review on a PR",
+  "pr.reviewed": "Your PR was approved or got changes requested",
+  "remote.host_failed": "A supervised Remote Control host needs you",
+  "remote.host_restarted": "A supervised Remote Control host restarted after dropping",
+  "repo.behind": "A clone is behind its remote",
+  "repo.conflict": "A clone has merge conflicts",
+  "repo.not_backed_up": "A local repo has no remote",
+  "repo.uncommitted": "A clone has uncommitted changes (noisy; off by default)",
+  "repo.unpushed": "A clone has commits that aren't pushed"
+ },
+ "scan_every_minutes": 15,
+ "webhooks": [
+  {
+   "enabled": false,
+   "events": [
+    "claude.waiting",
+    "claude.remote_lost",
+    "remote.host_failed",
+    "repo.not_backed_up",
+    "repo.conflict",
+    "repo.unpushed",
+    "repo.behind",
+    "github.pushed_elsewhere",
+    "ci.failed",
+    "pr.review_requested",
+    "pr.reviewed",
+    "digest.daily",
+    "fltdck.test"
+   ],
+   "headers": [],
+   "name": "n8n",
+   "signed": false,
+   "url": "http://localhost:5678/webhook/fltdck"
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "bot": null,
+ "chat_id": null,
+ "chat_name": null,
+ "configured": false,
+ "enabled": false,
+ "error": null,
+ "events": null,
+ "polling": false,
+ "token_hint": null
+}

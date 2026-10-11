@@ -1,0 +1,220 @@
+{
+ "daily": [
+  {
+   "cache_read": 0,
+   "date": "2026-09-12",
+   "output": 0,
+   "tokens": 0
+  },
+  {
+   "cache_read": 0,
+   "date": "2026-09-13",
+   "output": 0,
+   "tokens": 0
+  },
+  {
+   "cache_read": 0,
+   "date": "2026-09-14",
+   "output": 0,
+   "tokens": 0
+  },
+  {
+   "cache_read": 0,
+   "date": "2026-09-15",
+   "output": 0,
+   "tokens": 0
+  },
+  {
+   "cache_read": 0,
+   "date": "2026-09-16",
+   "output": 0,
+   "tokens": 0
+  },
+  {
+   "cache_read": 0,
+   "date": "2026-09-17",
+   "output": 0,
+   "tokens": 0
+  },
+  {
+   "cache_read": 0,
+   "date": "2026-09-18",
+   "output": 0,
+   "tokens": 0
+  },
+  {
+   "cache_read": 0,
+   "date": "2026-09-19",
+   "output": 0,
+   "tokens": 0
+  },
+  {
+   "cache_read": 0,
+   "date": "2026-09-20",
+   "output": 0,
+   "tokens": 0
+  },
+  {
+   "cache_read": 0,
+   "date": "2026-09-21",
+   "output": 0,
+   "tokens": 0
+  },
+  {
+   "cache_read": 0,
+   "date": "2026-09-22",
+   "output": 0,
+   "tokens": 0
+  },
+  {
+   "cache_read": 20000,
+   "date": "2026-09-23",
+   "output": 900,
+   "tokens": 6100
+  },
+  {
+   "cache_read": 0,
+   "date": "2026-09-24",
+   "output": 0,
+   "tokens": 0
+  },
+  {
+   "cache_read": 20000,
+   "date": "2026-09-25",
+   "output": 900,
+   "tokens": 6100
+  },
+  {
+   "cache_read": 0,
+   "date": "2026-09-26",
+   "output": 0,
+   "tokens": 0
+  },
+  {
+   "cache_read": 20000,
+   "date": "2026-09-27",
+   "output": 900,
+   "tokens": 6100
+  },
+  {
+   "cache_read": 0,
+   "date": "2026-09-28",
+   "output": 0,
+   "tokens": 0
+  },
+  {
+   "cache_read": 20000,
+   "date": "2026-09-29",
+   "output": 900,
+   "tokens": 6100
+  },
+  {
+   "cache_read": 0,
+   "date": "2026-09-30",
+   "output": 0,
+   "tokens": 0
+  },
+  {
+   "cache_read": 20000,
+   "date": "2026-10-01",
+   "output": 900,
+   "tokens": 6100
+  },
+  {
+   "cache_read": 0,
+   "date": "2026-10-02",
+   "output": 0,
+   "tokens": 0
+  },
+  {
+   "cache_read": 20000,
+   "date": "2026-10-03",
+   "output": 900,
+   "tokens": 6100
+  },
+  {
+   "cache_read": 0,
+   "date": "2026-10-04",
+   "output": 0,
+   "tokens": 0
+  },
+  {
+   "cache_read": 20000,
+   "date": "2026-10-05",
+   "output": 900,
+   "tokens": 6100
+  },
+  {
+   "cache_read": 0,
+   "date": "2026-10-06",
+   "output": 0,
+   "tokens": 0
+  },
+  {
+   "cache_read": 20000,
+   "date": "2026-10-07",
+   "output": 900,
+   "tokens": 6100
+  },
+  {
+   "cache_read": 0,
+   "date": "2026-10-08",
+   "output": 0,
+   "tokens": 0
+  },
+  {
+   "cache_read": 20000,
+   "date": "2026-10-09",
+   "output": 900,
+   "tokens": 6100
+  },
+  {
+   "cache_read": 0,
+   "date": "2026-10-10",
+   "output": 0,
+   "tokens": 0
+  },
+  {
+   "cache_read": 20000,
+   "date": "2026-10-11",
+   "output": 900,
+   "tokens": 6100
+  }
+ ],
+ "models": [
+  {
+   "model": "claude-sonnet-5",
+   "output": 9000
+  }
+ ],
+ "month": 61000,
+ "note": "Tokens = input + output + cache writes. Cache reads are shown separately.",
+ "repos": [
+  {
+   "key": "acme/api",
+   "label": "api",
+   "month": 61000,
+   "output_month": 9000,
+   "sessions": 1,
+   "week": 24400
+  }
+ ],
+ "sessions": [
+  {
+   "cache_read_month": 200000,
+   "cwd": "/Users/alex/code/api",
+   "first": "2026-09-23T17:15:18.922651+00:00",
+   "last": "2026-10-11T17:15:18.922651+00:00",
+   "messages": 10,
+   "name": null,
+   "output_month": 9000,
+   "repo": "api",
+   "session": "5d2a1c9e-0000-4000-8000-000000000001",
+   "tokens_month": 61000,
+   "tokens_week": 24400
+  }
+ ],
+ "today": 6100,
+ "updated_at": "2026-10-11T17:15:18+00:00",
+ "week": 24400
+}
