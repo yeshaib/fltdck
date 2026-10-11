@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+import SwiftUI
 @testable import Fltdck
 
 /// Decodes fixtures generated from fictional demo data by scripts/make_fixtures.py, so the app's
@@ -125,5 +126,22 @@ final class TerminalScriptTests: XCTestCase {
             XCTAssertEqual(p.terminationStatus, 0, "zsh -n failed for:\n\(s)")
             if let folder { XCTAssertTrue(s.contains("cd '"), "folder must be quoted: \(folder)") }
         }
+    }
+}
+
+/// EqualColumns used to crash when SwiftUI measured it with an infinite width (window min/ideal size).
+@MainActor
+final class LayoutTests: XCTestCase {
+    func testEqualColumnsSurvivesUnboundedProposals() {
+        let view = EqualColumns(minWidth: 170) {
+            ForEach(0..<6, id: \.self) { _ in Color.red.frame(height: 40) }
+        }
+        for width in [CGFloat.infinity, 0, 300, 1400] {
+            let host = NSHostingController(rootView: view.frame(width: width.isFinite && width > 0 ? width : nil))
+            let size = host.sizeThatFits(in: CGSize(width: width, height: .infinity))
+            XCTAssertTrue(size.width.isFinite && size.height.isFinite, "width \(width) gave \(size)")
+        }
+        let unbounded = NSHostingController(rootView: view).sizeThatFits(in: CGSize(width: CGFloat.infinity, height: .infinity))
+        XCTAssertEqual(unbounded.height, 40, accuracy: 1)   // natural size: one row
     }
 }

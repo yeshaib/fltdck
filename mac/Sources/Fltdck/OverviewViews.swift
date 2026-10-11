@@ -202,8 +202,18 @@ struct EqualColumns: Layout {
     var minWidth: CGFloat
     var spacing: CGFloat = 12
 
+    /// Natural width: everything on one row at the minimum size. Used when SwiftUI proposes no finite width
+    /// (e.g. while measuring the window's minimum or ideal size).
+    private func natural(_ count: Int) -> CGFloat { minWidth * CGFloat(max(count, 1)) + spacing * CGFloat(max(count - 1, 0)) }
+
+    private func usable(_ width: CGFloat?, _ count: Int) -> CGFloat {
+        guard let w = width, w.isFinite, w > 0 else { return natural(count) }
+        return w
+    }
+
     private func grid(_ width: CGFloat, _ count: Int) -> (cols: Int, cell: CGFloat) {
-        let cols = max(1, min(count, Int((width + spacing) / (minWidth + spacing))))
+        let fit = ((width + spacing) / (minWidth + spacing)).rounded(.down)
+        let cols = max(1, min(count, fit.isFinite ? Int(fit) : count))
         return (cols, (width - spacing * CGFloat(cols - 1)) / CGFloat(cols))
     }
 
@@ -215,14 +225,14 @@ struct EqualColumns: Layout {
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? minWidth * CGFloat(subviews.count)
+        let width = usable(proposal.width, subviews.count)
         let (cols, cell) = grid(width, subviews.count)
         let heights = rowHeights(subviews, cols, cell)
         return CGSize(width: width, height: heights.reduce(0, +) + spacing * CGFloat(max(0, heights.count - 1)))
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let (cols, cell) = grid(bounds.width, subviews.count)
+        let (cols, cell) = grid(usable(bounds.width, subviews.count), subviews.count)
         let heights = rowHeights(subviews, cols, cell)
         var y = bounds.minY
         for (r, h) in heights.enumerated() {
