@@ -258,6 +258,7 @@ struct ClaudeSession: Decodable, Identifiable {
     let startedAt: String?
     let statusSince: String?
     let remoteControl: Bool
+    let remoteUrl: String?
     let repoKey: String?
 
     var id: Int { pid }

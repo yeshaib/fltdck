@@ -45,6 +45,7 @@ struct ClaudeSessionsView: View {
 struct ClaudeSessionRow: View {
     @Environment(Store.self) private var store
     let session: ClaudeSession
+    @State private var showQR = false
 
     var body: some View {
         HStack(spacing: 10) {
@@ -57,6 +58,14 @@ struct ClaudeSessionRow: View {
                 Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
+            if let url = session.remoteUrl {
+                Button { showQR = true } label: { Image(systemName: "qrcode") }
+                    .buttonStyle(.borderless).help("Open this session on your phone")
+                    .popover(isPresented: $showQR) {
+                        QRSheet(title: "Open \(session.title) on your phone", url: url,
+                                note: "Opens in the Claude app or claude.ai/code (same account).")
+                    }
+            }
             VStack(alignment: .trailing, spacing: 2) {
                 Text(session.isBusy ? "Working" : "Idle")
                     .foregroundStyle(session.isBusy ? .orange : .secondary)
@@ -67,6 +76,12 @@ struct ClaudeSessionRow: View {
         }
         .padding(.vertical, 2)
         .contextMenu {
+            if let url = session.remoteUrl {
+                Button("Open Remote Session") { Actions.openURL(url) }
+                Button("Copy Phone Link") { Actions.copyPath(url) }
+                Button("Show QR Code") { showQR = true }
+                Divider()
+            }
             if let cwd = session.cwd {
                 Button("Show Folder in Finder") { Actions.revealInFinder(cwd) }
                 Button("Open Folder in VS Code") { Actions.openInVSCode(cwd) }

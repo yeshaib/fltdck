@@ -12,6 +12,7 @@ content, and never secrets from the registry (peer tokens, key files, socket pat
 from __future__ import annotations
 
 import json
+import re
 import os
 from datetime import datetime, timezone
 from pathlib import Path
@@ -56,9 +57,18 @@ def live_sessions(claude_dir: Path) -> list[dict]:
             "status_since": _iso(d.get("statusUpdatedAt") or d.get("updatedAt")),
             # Inferred: present exactly on sessions with Remote Control on. Not a documented field.
             "remote_control": bool(d.get("bridgeSessionId")),
+            "remote_url": remote_url(d.get("bridgeSessionId")),
         })
     out.sort(key=lambda s: (s["status"] != "busy", s["started_at"] or ""), reverse=False)
     return out
+
+
+_BRIDGE_ID = re.compile(r"^session_[A-Za-z0-9]{8,64}$")
+
+
+def remote_url(bridge_id: str | None) -> str | None:
+    """The claude.ai link that opens a Remote Control session (it only works for the signed-in account)."""
+    return f"https://claude.ai/code/{bridge_id}" if bridge_id and _BRIDGE_ID.match(bridge_id) else None
 
 
 def _head_meta(path: Path) -> dict:

@@ -92,6 +92,7 @@ struct SettingsView: View {
             TelegramSettings().tabItem { Label("Telegram", systemImage: "paperplane") }
             ClaudeCodeSettings().tabItem { Label("Claude Code", systemImage: "sparkles") }
             MachinesSettings().tabItem { Label("Machines", systemImage: "pc") }
+            PhoneSettings().tabItem { Label("Phone", systemImage: "iphone") }
         }
         .frame(width: 560)
     }

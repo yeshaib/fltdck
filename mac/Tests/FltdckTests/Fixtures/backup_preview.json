@@ -1,5 +1,5 @@
 {
- "backup_branch": "backup/2026-10-11-1215",
+ "backup_branch": "backup/2026-10-11-1349",
  "branch": "main",
  "commits": 0,
  "existing_remotes": {},
@@ -10,7 +10,7 @@
  },
  "name_taken": null,
  "owner": "alex",
- "path": "/var/folders/hg/w53c2hhs2rqb6cjmd_w3mvpc0000gn/T/tmp0cx5cj0s/fresh",
+ "path": "/var/folders/hg/w53c2hhs2rqb6cjmd_w3mvpc0000gn/T/tmp014qn_4s/fresh",
  "remote_name": "origin",
  "suggested_name": "fresh",
  "uncommitted": [

@@ -48,3 +48,12 @@ def test_collect_history_and_by_repo(tmp_path):
 
 def test_missing_dir(tmp_path):
     assert collect(tmp_path / "nope", [])["available"] is False
+
+
+def test_remote_url_only_for_well_formed_ids(tmp_path):
+    from fltdck.claude import remote_url
+    assert remote_url("session_01AbCdEf23456789") == "https://claude.ai/code/session_01AbCdEf23456789"
+    assert remote_url("b1") is None and remote_url(None) is None
+    assert remote_url("session_x/../../evil") is None
+    write_session(tmp_path, os.getpid(), bridgeSessionId="session_01AbCdEf23456789")
+    assert live_sessions(tmp_path)[0]["remote_url"].endswith("/session_01AbCdEf23456789")

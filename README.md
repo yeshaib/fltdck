@@ -124,6 +124,19 @@ Each machine runs its own fltdck. On the one you want as **primary**: Settings �
 `fltdck service restart` there. It then reports its repos (clones, branch, uncommitted/unpushed, ahead/behind,
 last commit time; nothing else) every few minutes, outbound only.
 
+## On your phone
+
+`/m` is a simple phone page: Claude sessions (each with an **Open** button when Remote Control is on), Docker apps
+with their links, failing builds, reviews and repos that need you. Settings → Phone (web: Settings → Phone & Tailscale)
+shows ready-made links with QR codes:
+
+- **Tailscale:** with [Tailscale](https://tailscale.com) on the computer and the phone, `http://<machine>.<tailnet>.ts.net:3583/m`
+  works from anywhere (needs `server.host: 0.0.0.0` and a token). **Set up HTTPS** runs `tailscale serve`, giving a
+  private `https://<machine>.<tailnet>.ts.net` address (turn on HTTPS Certificates in the Tailscale admin console first).
+- **Home network:** `http://<machine>.local:3583/m` on the same Wi-Fi.
+
+Scan the QR once; the phone keeps the sign-in. Controls that act on the computer stay on the computer.
+
 On different networks, put both machines on [Tailscale](https://tailscale.com) and use the primary's tailnet
 name; the add-machine snippet picks it up automatically. Don't expose fltdck to the internet.
 

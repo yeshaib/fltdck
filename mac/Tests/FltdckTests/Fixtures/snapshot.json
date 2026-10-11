@@ -8,7 +8,7 @@
  },
  "server": {
   "app": "fltdck",
-  "started_at": "2026-10-11T17:15:18+00:00",
+  "started_at": "2026-10-11T18:49:42+00:00",
   "version": "0.1.0"
  },
  "snapshot": {
@@ -430,10 +430,10 @@
    "week": 32
   },
   "clone_root": "/Users/alex/code",
-  "generated_at": "2026-10-11T17:13:18+00:00",
+  "generated_at": "2026-10-11T18:47:42+00:00",
   "github_error": null,
   "github_meta": {
-   "fetched_at": "2026-10-11T17:15:18+00:00",
+   "fetched_at": "2026-10-11T18:49:42+00:00",
    "login": "alex",
    "orgs": [
     "acme"
@@ -458,7 +458,7 @@
        "acme/api"
       ],
       "head": "3f9c2e1a7b",
-      "last_commit_date": "2026-10-11T14:51:18+00:00",
+      "last_commit_date": "2026-10-11T16:25:42+00:00",
       "last_commit_msg": "Add rate limiting to /v2/orders",
       "modified": 3,
       "name": "api",
@@ -480,9 +480,9 @@
      "isFork": false,
      "isPrivate": true,
      "nameWithOwner": "acme/api",
-     "pushedAt": "2026-10-11T12:27:18+00:00",
+     "pushedAt": "2026-10-11T14:01:42+00:00",
      "sshUrl": "git@github.com:acme/api.git",
-     "updatedAt": "2026-10-11T12:27:18+00:00",
+     "updatedAt": "2026-10-11T14:01:42+00:00",
      "url": "https://github.com/acme/api"
     },
     "key": "acme/api",
@@ -505,7 +505,7 @@
        "acme/design-system"
       ],
       "head": "3f9c2e1a7b",
-      "last_commit_date": "2026-09-29T17:15:18+00:00",
+      "last_commit_date": "2026-09-29T18:49:42+00:00",
       "last_commit_msg": "Button: focus ring",
       "modified": 0,
       "name": "design-system",
@@ -527,9 +527,9 @@
      "isFork": false,
      "isPrivate": false,
      "nameWithOwner": "acme/design-system",
-     "pushedAt": "2026-09-29T17:15:18+00:00",
+     "pushedAt": "2026-09-29T18:49:42+00:00",
      "sshUrl": "git@github.com:acme/design-system.git",
-     "updatedAt": "2026-09-29T17:15:18+00:00",
+     "updatedAt": "2026-09-29T18:49:42+00:00",
      "url": "https://github.com/acme/design-system"
     },
     "key": "acme/design-system",
@@ -547,9 +547,9 @@
      "isFork": false,
      "isPrivate": false,
      "nameWithOwner": "acme/docs",
-     "pushedAt": "2026-09-11T17:15:18+00:00",
+     "pushedAt": "2026-09-11T18:49:42+00:00",
      "sshUrl": "git@github.com:acme/docs.git",
-     "updatedAt": "2026-09-11T17:15:18+00:00",
+     "updatedAt": "2026-09-11T18:49:42+00:00",
      "url": "https://github.com/acme/docs"
     },
     "key": "acme/docs",
@@ -567,9 +567,9 @@
      "isFork": true,
      "isPrivate": false,
      "nameWithOwner": "acme/fastapi",
-     "pushedAt": "2026-03-25T17:15:18+00:00",
+     "pushedAt": "2026-03-25T18:49:42+00:00",
      "sshUrl": "git@github.com:acme/fastapi.git",
-     "updatedAt": "2026-03-25T17:15:18+00:00",
+     "updatedAt": "2026-03-25T18:49:42+00:00",
      "url": "https://github.com/acme/fastapi"
     },
     "key": "acme/fastapi",
@@ -592,7 +592,7 @@
        "acme/infra"
       ],
       "head": "3f9c2e1a7b",
-      "last_commit_date": "2026-10-02T17:15:18+00:00",
+      "last_commit_date": "2026-10-02T18:49:42+00:00",
       "last_commit_msg": "Move workers to k8s",
       "modified": 0,
       "name": "infra",
@@ -614,9 +614,9 @@
      "isFork": false,
      "isPrivate": true,
      "nameWithOwner": "acme/infra",
-     "pushedAt": "2026-10-02T17:15:18+00:00",
+     "pushedAt": "2026-10-02T18:49:42+00:00",
      "sshUrl": "git@github.com:acme/infra.git",
-     "updatedAt": "2026-10-02T17:15:18+00:00",
+     "updatedAt": "2026-10-02T18:49:42+00:00",
      "url": "https://github.com/acme/infra"
     },
     "key": "acme/infra",
@@ -634,9 +634,9 @@
      "isFork": false,
      "isPrivate": true,
      "nameWithOwner": "acme/legacy-portal",
-     "pushedAt": "2025-09-06T17:15:18+00:00",
+     "pushedAt": "2025-09-06T18:49:42+00:00",
      "sshUrl": "git@github.com:acme/legacy-portal.git",
-     "updatedAt": "2025-09-06T17:15:18+00:00",
+     "updatedAt": "2025-09-06T18:49:42+00:00",
      "url": "https://github.com/acme/legacy-portal"
     },
     "key": "acme/legacy-portal",
@@ -654,9 +654,9 @@
      "isFork": false,
      "isPrivate": true,
      "nameWithOwner": "acme/ml-experiments",
-     "pushedAt": "2026-10-06T17:15:18+00:00",
+     "pushedAt": "2026-10-06T18:49:42+00:00",
      "sshUrl": "git@github.com:acme/ml-experiments.git",
-     "updatedAt": "2026-10-06T17:15:18+00:00",
+     "updatedAt": "2026-10-06T18:49:42+00:00",
      "url": "https://github.com/acme/ml-experiments"
     },
     "key": "acme/ml-experiments",
@@ -679,7 +679,7 @@
        "acme/mobile"
       ],
       "head": "3f9c2e1a7b",
-      "last_commit_date": "2026-10-05T17:15:18+00:00",
+      "last_commit_date": "2026-10-05T18:49:42+00:00",
       "last_commit_msg": "Bump build number",
       "modified": 0,
       "name": "mobile",
@@ -701,9 +701,9 @@
      "isFork": false,
      "isPrivate": true,
      "nameWithOwner": "acme/mobile",
-     "pushedAt": "2026-10-08T17:15:18+00:00",
+     "pushedAt": "2026-10-08T18:49:42+00:00",
      "sshUrl": "git@github.com:acme/mobile.git",
-     "updatedAt": "2026-10-08T17:15:18+00:00",
+     "updatedAt": "2026-10-08T18:49:42+00:00",
      "url": "https://github.com/acme/mobile"
     },
     "key": "acme/mobile",
@@ -726,7 +726,7 @@
        "acme/web"
       ],
       "head": "3f9c2e1a7b",
-      "last_commit_date": "2026-10-11T05:15:18+00:00",
+      "last_commit_date": "2026-10-11T06:49:42+00:00",
       "last_commit_msg": "Checkout: show saved cards",
       "modified": 0,
       "name": "web",
@@ -748,9 +748,9 @@
      "isFork": false,
      "isPrivate": true,
      "nameWithOwner": "acme/web",
-     "pushedAt": "2026-10-10T17:15:18+00:00",
+     "pushedAt": "2026-10-10T18:49:42+00:00",
      "sshUrl": "git@github.com:acme/web.git",
-     "updatedAt": "2026-10-10T17:15:18+00:00",
+     "updatedAt": "2026-10-10T18:49:42+00:00",
      "url": "https://github.com/acme/web"
     },
     "key": "acme/web",
@@ -771,7 +771,7 @@
       "error": null,
       "github_keys": [],
       "head": "3f9c2e1a7b",
-      "last_commit_date": "2026-09-21T17:15:18+00:00",
+      "last_commit_date": "2026-09-21T18:49:42+00:00",
       "last_commit_msg": "Spike: offline sync",
       "modified": 0,
       "name": "prototype",

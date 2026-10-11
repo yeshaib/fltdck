@@ -754,6 +754,8 @@ async function loadClaude() {
         <div class="grow"><b>${name(s)}</b> ${s.remote_control ? '<span class="badge b-info">Remote Control</span>' : ""}
           <div class="muted mono">${esc(tilde(s.cwd || ""))}</div></div>
         <span class="${s.status === "busy" ? "dirty" : "muted"}">${s.status === "busy" ? "working" : "idle"} ${s.status_since ? "· " + ago(s.status_since) : ""}</span>
+        ${s.remote_url ? `<div class="row"><a href="${esc(s.remote_url)}" target="_blank" rel="noopener"><button class="sm">Open</button></a>
+          <button class="sm" data-h="qr" data-url="${esc(s.remote_url)}" data-name="${esc(s.name || "session")}">QR</button></div>` : ""}
       </div>`).join("")}</div>` : `<div class="muted">No Claude Code sessions running.</div>`;
 
   const hosts = hostsR?.hosts || [];
@@ -985,9 +987,55 @@ async function loadSettings() {
       return `<div class="item"><span class="dot ${h.enabled ? "d-good" : "d-muted"}"></span><div class="grow"><b>${esc(h.name)}</b><div class="muted mono">${esc(h.url)}</div></div>
         <span class="${last ? (last.ok ? "ok" : "err") : "muted"}">${last ? (last.ok ? "last: OK" : "last: " + esc(last.error || "failed")) : (h.enabled ? "no deliveries yet" : "disabled")}</span></div>`; }).join("")}</div>`
     : `<div class="muted">None configured (integrations.webhooks in config.yaml).</div>`;
-  el.innerHTML = panel("Claude Code · Remote Control setup", claudeHtml) + panel("Telegram", tgHtml)
+  el.innerHTML = panel("Phone &amp; Tailscale", `<div id="phone-box" class="muted">Checking Tailscale…</div>`)
+    + panel("Claude Code · Remote Control setup", claudeHtml) + panel("Telegram", tgHtml)
     + panel("Webhooks", hookHtml + `<div class="row" style="margin-top:8px"><button class="sm" id="ev-test">Send test event</button><span class="muted">Daily summary: ${esc(integ?.digest_time || "off")}</span></div>`);
+  loadPhone();
 }
+async function loadPhone(refresh) {
+  const box = $("#phone-box"); if (!box) return;
+  const p = await api("/api/phone" + (refresh ? "?refresh=1" : "")).catch((e) => ({error: e.message}));
+  if (p.error) { box.textContent = p.error; return; }
+  const ts = p.tailscale, L = p.links;
+  const link = (title, url, note) => url ? `<div class="item"><div class="grow"><b>${title}</b><div class="mono muted" style="word-break:break-all">${esc(url.replace(/token=[^&]+/, "token=…"))}</div>
+      ${note ? `<div class="muted" style="font-size:12px">${note}</div>` : ""}</div>
+      <button class="sm" data-p="qr" data-url="${esc(url)}" data-name="${esc(title)}">QR</button><button class="sm" data-p="copy" data-url="${esc(url)}">Copy</button></div>` : "";
+  const tsLine = !ts.installed ? `Tailscale isn't installed. <a href="https://tailscale.com/download" target="_blank" rel="noopener">Install it</a> on this computer and your phone to open fltdck from anywhere.`
+    : !ts.running ? "Tailscale is installed but not connected. Open the Tailscale app and connect."
+    : `Connected as <b>${esc(ts.dns_name)}</b>.`;
+  const serve = !ts.running ? "" : ts.serve_url
+      ? `<div class="row" style="margin-top:8px"><span class="ok">HTTPS on via tailscale serve.</span><button class="sm" data-p="serve-off">Turn off</button></div>`
+      : `<div class="row" style="margin-top:8px"><button class="sm" data-p="serve-on" ${p.token_set ? "" : "disabled"}>Set up HTTPS (tailscale serve)</button>
+         <span class="muted" style="font-size:12px">${ts.https_available ? "Gives a private https:// address on your tailnet." : "Needs HTTPS Certificates on in the Tailscale admin console (DNS page); you'll be guided."}</span></div>`;
+  const warn = !p.token_set ? `<div class="err" style="margin-top:6px">Set <code>server.token</code> in the config to open fltdck on other devices.</div>`
+    : !p.listening_on_network && !ts.serve_url ? `<div class="muted" style="margin-top:6px">fltdck only listens on this computer (server.host 127.0.0.1). Set up HTTPS below, or set server.host to 0.0.0.0.</div>` : "";
+  box.className = "";
+  box.innerHTML = `<div>${tsLine}</div>${warn}
+    <div class="list" style="margin-top:8px">${link("Tailscale (HTTPS)", L.tailscale_https, "Private to your tailnet; works from anywhere.")}
+      ${link("Tailscale", L.tailscale, "Works from anywhere your phone is on Tailscale.")}
+      ${link("Home network", L.lan, "Only on the same Wi-Fi.")}</div>
+    ${serve}
+    <div class="muted" style="font-size:12px;margin-top:6px">These open the phone page (<code>/m</code>): Claude sessions with Remote Control links, Docker apps, failing builds and repos that need you. Scan once; the phone remembers the sign-in. The QR contains your access token.</div>`;
+}
+$("#view-settings").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-p]");
+  if (!b) return;
+  e.stopImmediatePropagation();
+  try {
+    if (b.dataset.p === "qr") return showQR(b.dataset.url, b.dataset.name);
+    if (b.dataset.p === "copy") { await copyText(b.dataset.url); return toast("Copied"); }
+    if (b.dataset.p === "serve-on" || b.dataset.p === "serve-off") {
+      b.disabled = true; b.innerHTML = `<span class="spin"></span>${b.textContent}`;
+      const r = await fetch("/api/tailscale/serve", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({on: b.dataset.p === "serve-on"})});
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        if (body.approve_url) { window.open(body.approve_url, "_blank", "noopener"); toast("Approve in the Tailscale page that opened, then click Set up again.", 8000); }
+        else toast(body.detail || `HTTP ${r.status}`, 8000);
+      }
+      return loadPhone(true);
+    }
+  } catch (err) { toast(err.message, 5000); }
+}, true);
 $("#view-settings").addEventListener("click", async (e) => {
   const t = e.target.closest("[data-t]");
   try {

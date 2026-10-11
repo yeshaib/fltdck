@@ -109,7 +109,12 @@ struct MenuBarPanel: View {
                         ClaudeStatusDot(busy: s.isBusy, size: 8)
                         Text(s.title).lineLimit(1)
                         Spacer(minLength: 4)
-                        if s.remoteControl {
+                        if let url = s.remoteUrl {
+                            Button { Actions.openURL(url) } label: {
+                                Image(systemName: "antenna.radiowaves.left.and.right").foregroundStyle(.blue)
+                            }
+                            .buttonStyle(.plain).help("Remote Control on: open this session")
+                        } else if s.remoteControl {
                             Image(systemName: "antenna.radiowaves.left.and.right").foregroundStyle(.blue)
                                 .help("Remote Control on")
                         }

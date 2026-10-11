@@ -20,7 +20,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel
 
-from . import backup, claude, docker, osplatform as platform, claude_cli, cleanup, events, github, github_activity, insights
+from . import backup, claude, docker, tailscale, osplatform as platform, claude_cli, cleanup, events, github, github_activity, insights
 from .telegram import TelegramError, TelegramService
 from .usage import UsageIndex
 from .remote_hosts import HostManager
@@ -33,6 +33,14 @@ COOKIE = "fltdck_token"
 LOOPBACK = {"127.0.0.1", "::1"}
 # Icons and the web app manifest load before a token is entered (e.g. on the login page).
 PUBLIC_PATHS = {"/favicon.ico", "/apple-touch-icon.png", "/manifest.webmanifest"}
+# Set by reverse proxies such as `tailscale serve`: the request came from another device even though it
+# arrives from 127.0.0.1, so it must not get this-computer-only trust.
+PROXY_HEADERS = ("x-forwarded-for", "forwarded", "x-real-ip", "tailscale-user-login", "tailscale-user-name")
+
+
+def request_is_local(request: Request) -> bool:
+    return bool(request.client and request.client.host in LOOPBACK) and \
+        not any(h in request.headers for h in PROXY_HEADERS)
 
 
 def server_version() -> str:
@@ -75,6 +83,10 @@ class State:
 
         threading.Thread(target=run, daemon=True, name=f"fltdck-{kind}").start()
         return True
+
+
+class ServeReq(BaseModel):
+    on: bool
 
 
 class CloneReq(BaseModel):
@@ -381,10 +393,13 @@ def create_app(cfg: Config | None = None) -> FastAPI:
     async def token_auth(request: Request, call_next):
         # Loopback clients (the Mac app, local curl) are trusted: they can read config.yaml anyway.
         # Federation reports authenticate with their own per-machine key instead.
-        if not cfg.token or (request.client and request.client.host in LOOPBACK) \
-                or request.url.path == "/api/federation/report" or request.url.path in PUBLIC_PATHS \
-                or request.url.path.startswith("/icons/"):
+        if request_is_local(request) or request.url.path == "/api/federation/report" \
+                or request.url.path in PUBLIC_PATHS or request.url.path.startswith("/icons/"):
             return await call_next(request)
+        if not cfg.token:  # e.g. reached through `tailscale serve` while no token is set
+            msg = "fltdck has no access token, so it only works on this computer. Set server.token in the config."
+            return JSONResponse({"detail": msg}, status_code=403) if request.url.path.startswith("/api/") \
+                else HTMLResponse(f"<p style='font:15px system-ui;padding:2em'>{msg}</p>", status_code=403)
         supplied = (request.query_params.get("token") or request.headers.get("x-token")
                     or request.cookies.get(COOKIE) or "")
         if not secrets.compare_digest(supplied.encode(), cfg.token.encode()):
@@ -421,6 +436,58 @@ def create_app(cfg: Config | None = None) -> FastAPI:
     @app.get("/")
     def index():
         return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-cache"})
+
+    @app.get("/m")
+    def phone_page():
+        return FileResponse(STATIC / "m.html", headers={"Cache-Control": "no-cache"})
+
+    @app.get("/api/glance")
+    def glance():
+        """Everything the phone page shows, in one small response."""
+        snap = state.snapshot or {}
+        info = read_claude()
+        act = gh_state.get("activity") or {}
+        dk_view = None
+        if dk_enabled:
+            o = dk.overview()
+            dk_view = {"available": o["available"], "message": o["message"], "summary": o["summary"],
+                       "apps": docker.app_summaries(o) if o["available"] else []}
+        return {
+            "machine": registry.self_name, "generated_at": snap.get("generated_at"),
+            "attention": insights.attention_by_repo(snap.get("rows", []))[:12],
+            "claude": {"available": info.get("available", False),
+                       "sessions": [{k: x.get(k) for k in ("name", "cwd", "status", "status_since", "remote_control",
+                                                              "remote_url", "repo_key", "entrypoint")}
+                                    for x in info.get("sessions", [])]},
+            "builds_failing": [{"repo": b["repo"], "url": next((c.get("url") for c in b.get("checks", [])
+                                                                 if c.get("state") in ("FAILURE", "ERROR")), None)}
+                               for b in act.get("builds", []) if b.get("state") in ("FAILURE", "ERROR")],
+            "reviews": [{"repo": p["repo"], "number": p["number"], "title": p["title"], "url": p["url"]}
+                        for p in act.get("reviews", [])],
+            "docker": dk_view,
+        }
+
+    @app.get("/api/phone")
+    def phone_links(request: Request, refresh: bool = False):
+        """Links (with the token, for a QR code) that open fltdck on a phone. Shown only on this computer."""
+        local_only(request)
+        ts = tailscale.status(cfg.port, force=refresh)
+        tok = f"?token={cfg.token}" if cfg.token else ""
+        lan = cfg.host not in ("127.0.0.1", "::1", "localhost")
+        return {"token_set": bool(cfg.token), "listening_on_network": lan, "tailscale": ts,
+                "links": {"tailscale_https": f"{ts['serve_url']}/m{tok}" if ts.get("serve_url") and cfg.token else None,
+                          "tailscale": f"{ts['direct_url']}/m{tok}" if ts.get("direct_url") and lan and ts["running"] else None,
+                          "lan": f"http://{docker.lan_host()}:{cfg.port}/m{tok}" if lan else None}}
+
+    @app.post("/api/tailscale/serve")
+    def tailscale_serve(req: ServeReq, request: Request):
+        local_only(request)
+        if req.on and not cfg.token:
+            raise HTTPException(400, "Set server.token in the config first: other devices need it to sign in.")
+        try:
+            return tailscale.set_serve(cfg.port, req.on)
+        except tailscale.TailscaleError as e:
+            return JSONResponse({"detail": str(e), "approve_url": e.approve_url}, status_code=409)
 
     @app.get("/api/snapshot")
     def snapshot():
@@ -600,11 +667,11 @@ def create_app(cfg: Config | None = None) -> FastAPI:
     def local_only(request: Request) -> None:
         # Remote Control hosts hand out control of this Mac's code to your Claude account; manage them
         # only from the Mac itself, never over the LAN (even with the token).
-        if not (request.client and request.client.host in LOOPBACK):
+        if not request_is_local(request):
             raise HTTPException(403, "Only available from this Mac")
 
     def is_local(request: Request) -> bool:
-        return bool(request.client and request.client.host in LOOPBACK)
+        return request_is_local(request)
 
     @app.get("/api/docker")
     def docker_overview(request: Request):
@@ -767,7 +834,7 @@ def create_app(cfg: Config | None = None) -> FastAPI:
     @app.get("/api/status")
     def status(request: Request):
         return {"job": state.job, "server": server_info,
-                "local": bool(request.client and request.client.host in LOOPBACK),
+                "local": request_is_local(request),
                 "platform": "windows" if platform.IS_WINDOWS else ("mac" if platform.IS_MAC else "linux"),
                 "generated_at": (state.snapshot or {}).get("generated_at")}
 
@@ -820,7 +887,7 @@ LOGIN_PAGE = """<!doctype html><meta name=viewport content="width=device-width,i
 <title>fltdck</title><link rel="icon" href="/icons/favicon.svg"><style>body{font:15px system-ui;background:#111;color:#ddd;display:grid;
 place-items:center;height:100vh;margin:0}form{display:flex;gap:8px}input,button{font:inherit;
 padding:8px 10px;border-radius:6px;border:1px solid #444;background:#1c1c1c;color:inherit}</style>
-<form method=get action="/"><input name=token type=password placeholder="Access token" autofocus>
+<form method=get><input name=token type=password placeholder="Access token" autofocus>
 <button>Open</button></form>"""
 
 

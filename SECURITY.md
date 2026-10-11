@@ -24,6 +24,11 @@ fltdck runs a small web server on your machine and can act on your repos, so its
 - The Telegram integration uses long polling (no inbound connections). Buttons carry random single-use tokens that
   expire after 48 hours, and only the linked chat is served.
 
+Requests forwarded by a reverse proxy on the same machine (for example `tailscale serve`, which connects from
+127.0.0.1) are recognised by their forwarding headers and treated like any other remote request: they need the
+token and can't use this-computer-only actions. Without a token, fltdck refuses every request that isn't from the
+computer itself.
+
 ## Secrets on disk
 
 Bot tokens and machine keys live in the data folder (`fltdck config path`) with owner-only permissions where the OS

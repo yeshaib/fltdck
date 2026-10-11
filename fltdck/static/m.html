@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>fltdck</title>
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0B1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  :root {
+    --bg: #f4f6f9; --panel: #fff; --panel-2: #eef1f5; --border: #e3e7ed; --text: #111827; --muted: #6b7280;
+    --accent: #2563eb; --accent-soft: #dbe7fe; --good: #16a34a; --good-soft: #dcfce7; --warn: #d97706; --warn-soft: #fef3c7;
+    --bad: #dc2626; --bad-soft: #fee2e2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1220; --panel: #121a2b; --panel-2: #1a2336; --border: #243048; --text: #e5e9f0; --muted: #94a3b8;
+      --accent: #60a5fa; --accent-soft: #1b2d4a; --good: #4ade80; --good-soft: #13291b; --warn: #fbbf24; --warn-soft: #2e2512;
+      --bad: #f87171; --bad-soft: #3a1618;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+         padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 24px); max-width: 640px; margin: 0 auto; }
+  a { color: var(--accent); text-decoration: none; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  header h1 { font-size: 20px; margin: 0; display: flex; align-items: center; gap: 8px; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  header .grow { flex: 1; min-width: 0; }
+  .icon-btn { border: 1px solid var(--border); background: var(--panel); color: var(--text); width: 38px; height: 38px; border-radius: 10px;
+              display: grid; place-items: center; font-size: 18px; }
+  .icon-btn.spin { animation: s .8s linear infinite; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .chip { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+  .chip .n { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .chip .l { color: var(--muted); font-size: 12px; }
+  .chip.hot .n { color: var(--bad); }
+  section { margin-bottom: 18px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 8px 4px; font-weight: 650;
+       display: flex; justify-content: space-between; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--border); min-height: 56px; }
+  .row:first-child { border-top: 0; }
+  .row .main { flex: 1; min-width: 0; }
+  .row .t { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .d { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .good { background: var(--good); } .warn { background: var(--warn); } .bad { background: var(--bad); } .off { background: var(--border); }
+  .busy { box-shadow: 0 0 0 4px var(--warn-soft); animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 7px transparent; } }
+  .btn { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 10px; font-weight: 600; font-size: 14px;
+         background: var(--accent-soft); color: var(--accent); border: 0; white-space: nowrap; }
+  .btn.ghost { background: var(--panel-2); color: var(--muted); }
+  .pill { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .p-good { background: var(--good-soft); color: var(--good); } .p-warn { background: var(--warn-soft); color: var(--warn); }
+  .p-bad { background: var(--bad-soft); color: var(--bad); } .p-off { background: var(--panel-2); color: var(--muted); }
+  .empty { padding: 16px 14px; color: var(--muted); }
+  .links { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .link { font: 12px ui-monospace, Menlo, monospace; padding: 3px 8px; border-radius: 7px; background: var(--panel-2); }
+  .link.dis { color: var(--muted); }
+  footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 8px; }
+  .err { background: var(--bad-soft); color: var(--bad); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <img src="/icons/favicon.svg" width="30" height="30" alt="">
+  <div class="grow"><h1>fltdck</h1><div class="sub" id="sub">Loading…</div></div>
+  <button class="icon-btn" id="reload" aria-label="Refresh">↻</button>
+</header>
+<div id="err"></div>
+<div class="chips" id="chips"></div>
+<div id="body"></div>
+<footer><a href="/">Full dashboard →</a></footer>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const ago = (iso) => { if (!iso) return ""; const s = Math.max(0, (Date.now() - new Date(iso)) / 1000);
+  return s < 60 ? "just now" : s < 3600 ? `${Math.floor(s / 60)}m` : s < 86400 ? `${Math.floor(s / 3600)}h` : `${Math.floor(s / 86400)}d`; };
+const base = (p) => (p || "").split(/[\\/]/).filter(Boolean).pop() || p;
+let last = null;
+
+function linkHref(l) {
+  if (l.scope === "local") return null;           // bound to 127.0.0.1 on the computer: not reachable from here
+  if (l.scope === "all") return l.url.replace("://localhost", "://" + location.hostname);
+  return l.url;
+}
+
+function render(g) {
+  const sessions = g.claude?.sessions || [];
+  const waiting = sessions.filter((s) => s.status !== "busy");
+  const dockerBad = (g.docker?.apps || []).filter((a) => a.problem).length;
+  const needs = g.attention.length + g.builds_failing.length + dockerBad;
+  $("#sub").textContent = `${g.machine || "this computer"} · updated ${new Date().toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})}`;
+  $("#chips").innerHTML = `
+    <div class="chip"><div class="n">${sessions.filter((s) => s.status === "busy").length}</div><div class="l">Claude working</div></div>
+    <div class="chip"><div class="n">${waiting.length}</div><div class="l">waiting for you</div></div>
+    <div class="chip ${needs ? "hot" : ""}"><div class="n">${needs}</div><div class="l">need attention</div></div>`;
+
+  const claude = !g.claude?.available ? "" : `<section><h2>Claude Code</h2><div class="card">${sessions.length ? sessions.map((s) => {
+      const busy = s.status === "busy";
+      const act = s.remote_url ? `<a class="btn" href="${esc(s.remote_url)}">Open ↗</a>`
+                               : `<span class="btn ghost" title="Turn on Remote Control for this session on the computer">No remote</span>`;
+      return `<div class="row"><span class="dot ${busy ? "warn busy" : "good"}"></span>
+        <div class="main"><div class="t">${esc(s.name || base(s.cwd))}</div>
+          <div class="d">${busy ? "working" : "waiting for you"}${s.status_since ? " · " + ago(s.status_since) : ""} · ${esc(base(s.cwd))}</div></div>${act}</div>`;
+    }).join("") : `<div class="empty">No sessions running.</div>`}</div></section>`;
+
+  const gh = g.builds_failing.length || g.reviews.length ? `<section><h2>GitHub</h2><div class="card">
+      ${g.builds_failing.map((b) => `<div class="row"><span class="dot bad"></span><div class="main"><div class="t">${esc(b.repo.split("/").pop())}</div><div class="d">build failing</div></div>
+        ${b.url ? `<a class="btn" href="${esc(b.url)}">Check ↗</a>` : ""}</div>`).join("")}
+      ${g.reviews.map((p) => `<div class="row"><span class="dot" style="background:var(--accent)"></span><div class="main"><div class="t">${esc(p.title)}</div>
+        <div class="d">review · ${esc(p.repo.split("/").pop())} #${p.number}</div></div><a class="btn" href="${esc(p.url)}">Open ↗</a></div>`).join("")}
+    </div></section>` : "";
+
+  const d = g.docker;
+  const docker = !d ? "" : `<section><h2><span>Docker</span><span>${d.available ? `${d.summary.running}/${d.summary.total} running` : ""}</span></h2><div class="card">
+    ${!d.available ? `<div class="empty">${esc(d.message)}</div>` : d.apps.length ? d.apps.map((a) => {
+      const pill = {running: "p-good", partial: "p-warn", stopped: "p-off", crashed: "p-bad", unhealthy: "p-bad"}[a.status];
+      const label = a.status === "partial" ? `${a.running}/${a.total}` : a.status;
+      const links = a.links.map((l) => { const h = linkHref(l), t = l.label || (l.port ? ":" + l.port : l.url);
+        return h ? `<a class="link" href="${esc(h)}">${esc(t)} ↗</a>` : `<span class="link dis" title="Only on the computer">${esc(t)} · computer only</span>`; }).join("");
+      return `<div class="row"><span class="dot ${a.problem ? "bad" : a.running ? "good" : "off"}"></span>
+        <div class="main"><div class="t">${esc(a.name)}</div>${links ? `<div class="links">${links}</div>` : `<div class="d">${a.total} container${a.total === 1 ? "" : "s"}</div>`}</div>
+        <span class="pill ${pill}">${esc(label)}</span></div>`;
+    }).join("") : `<div class="empty">No containers.</div>`}</div></section>`;
+
+  const att = `<section><h2>Repos</h2><div class="card">${g.attention.length ? g.attention.map((a) =>
+      `<div class="row"><span class="dot ${a.severity <= 1 ? "bad" : "warn"}"></span><div class="main"><div class="t">${esc(a.repo)}</div><div class="d">${esc(a.detail)}</div></div></div>`).join("")
+    : `<div class="empty">All clear: everything is committed and pushed.</div>`}</div></section>`;
+
+  $("#body").innerHTML = claude + gh + docker + att;
+}
+
+async function load() {
+  $("#reload").classList.add("spin");
+  try {
+    const r = await fetch("/api/glance", {cache: "no-store"});
+    if (r.status === 401) { location.href = "/m"; return; }
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    last = await r.json(); render(last); $("#err").innerHTML = "";
+  } catch (e) {
+    $("#err").innerHTML = `<div class="err">Can't reach fltdck (${esc(e.message)}). Is the computer awake and on Tailscale?</div>`;
+  } finally { $("#reload").classList.remove("spin"); }
+}
+$("#reload").onclick = load;
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+setInterval(() => { if (!document.hidden) load(); }, 15000);
+load();
+</script>
+</body>
+</html>

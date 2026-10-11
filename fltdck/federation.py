@@ -215,20 +215,9 @@ class Registry:
 
 def tailscale_name() -> str | None:
     """This machine's Tailscale MagicDNS name, if Tailscale is installed and connected."""
-    import shutil
-    import subprocess
-    candidates = [shutil.which("tailscale"), "/Applications/Tailscale.app/Contents/MacOS/Tailscale",
-                  r"C:\Program Files\Tailscale\tailscale.exe"]
-    for exe in filter(None, candidates):
-        try:
-            out = subprocess.run([exe, "status", "--json"], capture_output=True, text=True, encoding="utf-8",
-                                 errors="replace", timeout=5)
-            name = (json.loads(out.stdout).get("Self") or {}).get("DNSName", "").rstrip(".")
-            if name:
-                return name
-        except (OSError, ValueError, subprocess.SubprocessError):
-            continue
-    return None
+    from . import tailscale
+    st = tailscale.status(0)
+    return st["dns_name"] if st["running"] else None
 
 
 def secondary_snippet(machine: str, key: str, port: int) -> dict:

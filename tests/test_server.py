@@ -9,11 +9,11 @@ SNAP = {"generated_at": "t", "summary": {}, "rows": [], "github_repos": [{"nameW
         "local_repos": [{"path": "/c/a"}], "github_error": None, "timings": {}}
 
 
-def make(tmp_path, token=None):
+def make(tmp_path, token=None, client=("127.0.0.1", 5000)):
     cache = tmp_path / "snap.json"
     cache.write_text(json.dumps(SNAP))
     cfg = Config(scan_roots=[tmp_path], cache_path=cache, token=token)
-    return TestClient(create_app(cfg))
+    return TestClient(create_app(cfg), client=client)
 
 
 def test_snapshot_strips_raw_lists(tmp_path):
@@ -23,7 +23,7 @@ def test_snapshot_strips_raw_lists(tmp_path):
 
 
 def test_token_required(tmp_path):
-    c = make(tmp_path, token="s3cret")
+    c = make(tmp_path, token="s3cret", client=("192.168.1.20", 5000))
     assert c.get("/api/snapshot").status_code == 401
     assert c.get("/").status_code == 401
     assert c.get("/api/snapshot", headers={"X-Token": "s3cret"}).status_code == 200
@@ -113,8 +113,9 @@ def test_status_reports_local_and_terminal_is_fixed(tmp_path, monkeypatch):
     from fltdck import osplatform
     cache = tmp_path / "snap.json"
     cache.write_text(json.dumps(SNAP), encoding="utf-8")
-    app = create_app(Config(scan_roots=[tmp_path], cache_path=cache, claude_dir=tmp_path / "c"))
-    local, lan = TestClient(app, client=("127.0.0.1", 1)), TestClient(app, client=("192.168.1.9", 1))
+    app = create_app(Config(scan_roots=[tmp_path], cache_path=cache, claude_dir=tmp_path / "c", token="t"))
+    local = TestClient(app, client=("127.0.0.1", 1))
+    lan = TestClient(app, client=("192.168.1.9", 1), headers={"X-Token": "t"})
     assert local.get("/api/status").json()["local"] is True
     assert lan.get("/api/status").json()["local"] is False
     opened = []
@@ -137,3 +138,44 @@ def test_icons_and_manifest_are_public(tmp_path):
     assert lan.get("/icons/nope.png").status_code == 404
     assert lan.get("/api/snapshot").status_code == 401          # still protected
     assert json.loads(lan.get("/manifest.webmanifest").content)["icons"][2]["purpose"] == "maskable"
+
+
+def test_proxied_requests_are_not_local(tmp_path):
+    """`tailscale serve` forwards from 127.0.0.1; those requests must need the token and lose local-only access."""
+    cache = tmp_path / "snap.json"
+    cache.write_text(json.dumps(SNAP), encoding="utf-8")
+    app = create_app(Config(scan_roots=[tmp_path], cache_path=cache, claude_dir=tmp_path / "c", token="t"))
+    proxied = TestClient(app, client=("127.0.0.1", 1), headers={"Tailscale-User-Login": "alex@example.com"})
+    assert proxied.get("/api/snapshot").status_code == 401
+    authed = TestClient(app, client=("127.0.0.1", 1), headers={"X-Forwarded-For": "100.64.0.7", "X-Token": "t"})
+    assert authed.get("/api/status").json()["local"] is False
+    assert authed.get("/api/phone").status_code == 403
+    assert authed.post("/api/tailscale/serve", json={"on": False}).status_code == 403
+
+
+def test_no_token_means_this_computer_only(tmp_path):
+    cache = tmp_path / "snap.json"
+    cache.write_text(json.dumps(SNAP), encoding="utf-8")
+    app = create_app(Config(scan_roots=[tmp_path], cache_path=cache, claude_dir=tmp_path / "c"))
+    assert TestClient(app, client=("127.0.0.1", 1), headers={"X-Forwarded-For": "1.2.3.4"}).get("/api/snapshot").status_code == 403
+    assert TestClient(app, client=("10.0.0.2", 1)).get("/").status_code == 403
+    local = TestClient(app, client=("127.0.0.1", 1))
+    assert local.get("/api/snapshot").status_code == 200
+    assert local.post("/api/tailscale/serve", json={"on": True}).status_code == 400   # needs a token first
+
+
+def test_phone_page_and_glance(tmp_path, monkeypatch):
+    from fltdck import tailscale
+    monkeypatch.setattr(tailscale, "status", lambda port, **kw: {"installed": True, "running": True, "dns_name": "mac.tail1.ts.net",
+        "ips": [], "https_available": False, "serve_url": None, "direct_url": f"http://mac.tail1.ts.net:{port}"})
+    cache = tmp_path / "snap.json"
+    cache.write_text(json.dumps(SNAP), encoding="utf-8")
+    app = create_app(Config(scan_roots=[tmp_path], cache_path=cache, claude_dir=tmp_path / "c", token="t",
+                            host="0.0.0.0", port=3583, docker={"enabled": False}))
+    local = TestClient(app, client=("127.0.0.1", 1))
+    assert "<title>" in local.get("/m").text
+    g = local.get("/api/glance").json()
+    assert set(g) >= {"attention", "claude", "docker", "builds_failing", "reviews", "machine"}
+    links = local.get("/api/phone").json()["links"]
+    assert links["tailscale"] == "http://mac.tail1.ts.net:3583/m?token=t" and links["lan"].endswith(":3583/m?token=t")
+    assert TestClient(app, client=("192.168.1.9", 1), headers={"X-Token": "t"}).get("/api/glance").status_code == 200

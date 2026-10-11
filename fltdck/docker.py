@@ -269,6 +269,39 @@ def with_host(url: str, host: str) -> str:
     return re.sub(r"^(\w+://)localhost(?=[:/]|$)", lambda m: m.group(1) + host, url)
 
 
+WEB_SERVICES = ("web", "app", "frontend", "ui", "client", "site", "nginx", "server", "api")
+
+
+def main_container(name: str, cs: list[dict]) -> dict:
+    """The container people mean by "open the app": named like the project, a web-ish service, or the first with a link."""
+    linked = [c for c in cs if c["links"]]
+    return (next((c for c in linked if c.get("service") == name or c["name"] == name), None)
+            or next((c for w in WEB_SERVICES for c in linked if c.get("service") == w), None)
+            or (linked[0] if linked else cs[0]))
+
+
+def app_summaries(overview: dict) -> list[dict]:
+    """One line per app (Compose project, or a standalone container) for compact views like the phone page."""
+    by_id = {c["id"]: c for c in overview.get("containers", [])}
+    apps = []
+    for p in overview.get("projects", []):
+        cs = [by_id[i] for i in p["containers"] if i in by_id]
+        groups = [(p["name"], cs)] if p["name"] else [(c["name"], [c]) for c in cs]
+        for name, group in groups:
+            if not group:
+                continue
+            running = sum(c["state"] == "running" for c in group)
+            problem = any(is_crashed(c) or c["health"] == "unhealthy" for c in group)
+            main = main_container(name, group)
+            apps.append({"name": name, "running": running, "total": len(group), "problem": problem,
+                         "status": ("unhealthy" if any(c["health"] == "unhealthy" for c in group) else "crashed")
+                         if problem else "running" if running == len(group) else "partial" if running else "stopped",
+                         "links": main["links"] or next((c["links"] for c in group if c["links"]), []),
+                         "repo_key": p.get("repo_key") or main.get("repo_key")})
+    order = {"unhealthy": 0, "crashed": 0, "running": 1, "partial": 2, "stopped": 3}
+    return sorted(apps, key=lambda a: (order[a["status"]], a["name"].lower()))
+
+
 # --- live access
 
 class Docker:

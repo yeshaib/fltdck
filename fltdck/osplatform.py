@@ -119,6 +119,13 @@ def claude_candidates() -> list[str]:
     return [str(home / ".local" / "bin" / "claude"), "/opt/homebrew/bin/claude", "/usr/local/bin/claude"]
 
 
+def tailscale_candidates() -> list[str]:
+    """Where the Tailscale apps keep their CLI when it isn't on PATH."""
+    if IS_WINDOWS:
+        return [str(Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Tailscale" / "tailscale.exe")]
+    return ["/Applications/Tailscale.app/Contents/MacOS/Tailscale", "/usr/local/bin/tailscale", "/usr/bin/tailscale"]
+
+
 def docker_candidates() -> list[str]:
     """Where Docker Desktop, OrbStack and distro packages put the docker CLI, if it isn't on PATH."""
     home = Path.home()
