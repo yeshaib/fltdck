@@ -178,6 +178,14 @@
   .heat i.l1 { background: color-mix(in srgb, var(--good) 30%, var(--panel-2)); } .heat i.l2 { background: color-mix(in srgb, var(--good) 55%, var(--panel-2)); }
   .heat i.l3 { background: color-mix(in srgb, var(--good) 80%, var(--panel-2)); } .heat i.l4 { background: var(--good); }
   .t-red { background: var(--bad-soft); color: var(--bad); }
+  .diskbar { height: 10px; border-radius: 5px; background: var(--panel-2); overflow: hidden; display: flex; margin: 10px 0 6px; }
+  .diskbar i { display: block; height: 100%; }
+  .cl-item { display: flex; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .cl-item:first-child { border-top: 0; }
+  .cl-item .main { flex: 1; min-width: 200px; }
+  .cl-item .sz { font-variant-numeric: tabular-nums; font-weight: 650; min-width: 70px; text-align: right; }
+  .cl-sub { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 650; margin: 14px 0 2px; }
+  .btn.danger { color: var(--bad); }
   .ov-allclear { display: flex; gap: 12px; align-items: center; color: var(--good); font-weight: 600; padding: 6px 0; }
   .delta.up { color: var(--good); } .delta.down { color: var(--bad); }
   @media (max-width: 960px) { .ov-grid { grid-template-columns: minmax(0, 1fr); } }
@@ -318,6 +326,7 @@
   <button data-view="claude">Claude<span class="count" id="n-claude" hidden></span></button>
   <button data-view="github">GitHub<span class="count" id="n-github" hidden></span></button>
   <button data-view="docker">Docker<span class="count" id="n-docker" hidden></span></button>
+  <button data-view="cleanup">Cleanup<span class="count" id="n-cleanup" hidden></span></button>
   <button data-view="machines">Machines<span class="count" id="n-machines" hidden></span></button>
   <button data-view="settings">Settings</button>
 </nav>
@@ -362,6 +371,7 @@
 <section class="view pane" id="view-claude" hidden></section>
 <section class="view pane" id="view-github" hidden></section>
 <section class="view pane" id="view-docker" hidden></section>
+<section class="view pane" id="view-cleanup" hidden></section>
 <section class="view pane" id="view-machines" hidden></section>
 <section class="view pane" id="view-settings" hidden></section>
 <div id="modal"></div>
@@ -777,13 +787,13 @@ function setCount(id, n, hot) {
 
 /* ---- navigation ---- */
 function showView(v) {
-  if (!["overview", "repos", "claude", "github", "docker", "machines", "settings"].includes(v)) v = "overview";
+  if (!["overview", "repos", "claude", "github", "docker", "cleanup", "machines", "settings"].includes(v)) v = "overview";
   V.view = v;
   document.querySelectorAll(".view").forEach((s) => s.hidden = s.id !== "view-" + v);
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.view === v));
   if (location.hash !== "#" + v) history.replaceState(null, "", "#" + v);
   clearInterval(V.timer);
-  const loaders = {overview: loadOverview, claude: loadClaude, github: loadGitHub, docker: loadDocker, machines: loadMachines, settings: loadSettings};
+  const loaders = {overview: loadOverview, cleanup: loadCleanup, claude: loadClaude, github: loadGitHub, docker: loadDocker, machines: loadMachines, settings: loadSettings};
   if (loaders[v]) { loaders[v](); if (["claude", "docker", "overview"].includes(v)) V.timer = setInterval(v === "docker" ? () => loadDocker({background: true}) : loaders[v], v === "overview" ? 15000 : 10000); }
 }
 $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-view]"); if (b) showView(b.dataset.view); });
@@ -1517,7 +1527,7 @@ const OVK = {   // per kind of attention item: icon, tint, and where its button 
   build: [svg('<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/>'), "t-red"],
   review: [svg('<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5v7M18 15.5V11a3 3 0 0 0-3-3h-4"/><path d="m13 5-2 3 2 3"/>'), "t-blue"],
   docker: [IC.box, "t-red"],
-  repo: [svg('<path d="M4 19V5a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h12"/>'), "t-amber"],
+  repo: [svg('<path d="M4 19V5a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h12"/>'), "t-amber"],  disk: [IC.disk, "t-blue"],
 };
 const fmtN = (n) => n == null ? "—" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? Math.round(n / 1e3) + "K" : n.toLocaleString();
 
@@ -1531,6 +1541,7 @@ function ovAttention(o) {
     const btn = i.kind === "claude" ? (i.url ? `<a class="btn soft" href="${esc(i.url)}" target="_blank" rel="noopener">Open ↗</a>` : "")
       : i.url ? `<a class="btn" href="${esc(i.url)}" target="_blank" rel="noopener">Open ↗</a>`
       : i.kind === "docker" ? `<button class="btn" data-go="docker">Docker</button>`
+      : i.kind === "disk" ? `<button class="btn" data-go="cleanup">Clean up</button>`
       : i.kind === "repo" ? `<button class="btn" data-go="repo" data-key="${esc(i.repo_key)}">Show</button>` : "";
     return `<div><span class="kind ${tint}">${icon}</span><div class="main"><div class="t">${esc(i.title)}</div>
       <div class="d">${esc(i.detail)}${i.since ? " · " + ago(i.since) : ""}</div></div>${btn}</div>`;
@@ -1654,6 +1665,62 @@ $("#view-overview").addEventListener("click", (e) => {
     return showView("repos");
   }
   showView(g.dataset.go);
+});
+
+/* ---- Cleanup (disk space) ---- */
+const gb = (n) => n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : n >= 1e6 ? Math.round(n / 1e6) + " MB" : n > 0 ? "<1 MB" : "—";
+const CL = {timer: null};
+async function loadCleanup() {
+  const el = $("#view-cleanup");
+  const d = await api("/api/disk").catch((e) => ({error: e.message}));
+  setCount("#n-cleanup", d.reclaimable >= (d.thresholds?.alert_reclaimable || Infinity) ? Math.round(d.reclaimable / 1e9) : 0, d.disk && d.disk.free < (d.thresholds?.low_disk || 0));
+  if (V.view !== "cleanup") return;
+  if (d.error) { el.innerHTML = `<div class="ov-card muted">${esc(d.error)}</div>`; return; }
+  clearTimeout(CL.timer);
+  if (d.scanning || Object.keys(d.running || {}).length) CL.timer = setTimeout(() => V.view === "cleanup" && loadCleanup(), 3000);
+  const k = d.disk, used = k.total - k.free;
+  const totalListed = d.areas.reduce((n, a) => n + (a.listed || 0), 0);
+  const colors = {docker: "var(--accent)", xcode: "var(--info)", android: "var(--good)", caches: "var(--warn)"};
+  const segs = d.areas.filter((a) => a.reclaimable).map((a) => `<i style="width:${(a.reclaimable / k.total) * 100}%;background:${colors[a.id]}" title="${esc(a.title)}: ${gb(a.reclaimable)} safe to clean"></i>`).join("");
+  const head = `<div class="ov-card"><div class="row" style="align-items:flex-end">
+      <div style="flex:1;min-width:220px"><div style="font-size:26px;font-weight:700">${gb(d.reclaimable)} <span style="font-size:15px;font-weight:500" class="muted">can be freed safely</span></div>
+        <div class="muted">plus ${gb(totalListed)} in simulators, emulators, volumes and stopped containers you can pick below</div></div>
+      <div style="text-align:right"><div><b>${gb(k.free)}</b> free of ${gb(k.total)}</div>
+        <div class="muted" style="font-size:12px">${d.scanning ? '<span class="spin"></span>Scanning…' : d.scanned_at ? "Scanned " + ago(d.scanned_at) : ""}</div></div>
+      ${V.local ? `<button class="btn" id="cl-rescan" ${d.scanning ? "disabled" : ""}>Rescan</button>` : ""}</div>
+    <div class="diskbar"><i style="width:${((used - d.reclaimable) / k.total) * 100}%;background:var(--muted);opacity:.35" title="Used"></i>${segs}</div>
+    <div class="row muted" style="font-size:12px;gap:14px">${d.areas.filter((a) => a.reclaimable).map((a) => `<span><span class="dot" style="background:${colors[a.id]}"></span> ${esc(a.title)} ${gb(a.reclaimable)}</span>`).join("")}</div>
+    ${V.local ? "" : `<div class="hostonly" style="margin-top:8px">Cleaning is only available on the computer itself.</div>`}</div>`;
+  const label = {clean: "Clean", erase: "Erase", wipe: "Wipe data", delete: "Delete"};
+  const btns = (i) => !V.local ? "" : d.running[i.key] ? `<span class="muted"><span class="spin"></span>${esc(label[d.running[i.key]] || "Working")}…</span>`
+    : i.blocked ? `<span class="muted" style="font-size:12px">${esc(i.blocked)}</span>`
+    : i.actions.map((a) => `<button class="btn ${a === "delete" ? "danger" : ""}" data-cl="${esc(a)}" data-key="${esc(i.key)}" data-label="${esc(i.label)}" data-size="${i.reclaimable}" data-wipe="${i.meta?.wipe_frees || 0}">${label[a]}</button>`).join("");
+  const row = (i) => `<div class="cl-item"><div class="main"><div class="t" style="font-weight:600">${esc(i.label)}</div>
+      <div class="muted" style="font-size:12.5px">${esc(i.detail)}</div></div><span class="sz">${gb(i.reclaimable)}</span><div class="row">${btns(i)}</div></div>`;
+  const cards = d.areas.map((a) => {
+    const bulk = a.items.filter((i) => i.bulk), pick = a.items.filter((i) => !i.bulk);
+    const body = !a.available ? `<div class="muted">${esc(a.message || "Not available.")}</div>` : !a.items.length ? `<div class="muted">Nothing to clean.</div>`
+      : `${bulk.length ? `<div>${bulk.map(row).join("")}</div>` : ""}
+         ${pick.length ? `<div class="cl-sub">Pick individually (${gb(a.listed)})</div><div>${pick.map(row).join("")}</div>` : ""}`;
+    return `<div class="ov-card"><h3><span class="grow">${esc(a.title)}</span><span class="muted" style="font-weight:500;font-size:13px">${a.footprint ? gb(a.footprint) + " on disk" : ""}</span></h3>${body}</div>`;
+  }).join("");
+  const done = (d.results || []).length ? `<div class="ov-card"><h3>Recent cleanups</h3>${d.results.map((r) => `<div class="cl-item"><span class="dot ${r.ok ? "d-good" : "d-bad"}"></span>
+      <div class="main"><b>${esc(r.label)}</b> · ${esc(label[r.action] || r.action)}<div class="${r.ok ? "muted" : "err"}" style="font-size:12.5px">${esc(r.ok ? r.message || "Done" : r.error)}</div></div>
+      <span class="muted">${r.ok && r.freed ? gb(r.freed) + " freed · " : ""}${ago(r.at)}</span></div>`).join("")}</div>` : "";
+  el.innerHTML = head + `<div class="ov-grid">${cards}</div>` + done;
+}
+$("#view-cleanup").addEventListener("click", async (e) => {
+  if (e.target.id === "cl-rescan") { await post("/api/disk/scan").catch((err) => toast(err.message, 5000)); return setTimeout(loadCleanup, 300); }
+  const b = e.target.closest("[data-cl]");
+  if (!b) return;
+  const {cl: action, key, label: name} = b.dataset, size = +b.dataset.size, wipe = +b.dataset.wipe;
+  const what = {clean: `Clean ${name}? Frees about ${gb(size)}. It's rebuilt or downloaded again when needed.`,
+    erase: `Erase ${name}? It goes back to a fresh simulator: its apps and data are deleted.`,
+    wipe: `Wipe the data of emulator ${name}? Its apps and data are deleted (frees about ${gb(wipe)}); the emulator stays.`,
+    delete: `Delete ${name}? This removes it permanently and frees about ${gb(size)}. It can't be undone.`}[action];
+  if (!confirm(what)) return;
+  try { await post("/api/disk/clean", {key, action}); toast("Started"); } catch (err) { toast(err.message, 6000); }
+  loadCleanup();
 });
 
 /* ---- boot ---- */

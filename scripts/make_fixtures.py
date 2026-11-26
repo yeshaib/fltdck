@@ -38,6 +38,7 @@ def main():
     tmp = Path(tempfile.mkdtemp())
     snap = demo.snapshot()
     demo.install_fake_docker()
+    demo.install_fake_disk()
     (tmp / "snapshot.json").write_text(json.dumps(snap), encoding="utf-8")
     app = create_app(Config(scan_roots=[tmp], cache_path=tmp / "snapshot.json", claude_dir=tmp / "claude",
                             federation={"machine": "Studio Mac"},
@@ -47,6 +48,13 @@ def main():
 
     write("snapshot.json", c.get("/api/snapshot").json())
     write("docker.json", c.get("/api/docker").json())
+    c.get("/api/disk")   # kicks off the first scan
+    import time
+    for _ in range(50):
+        if c.get("/api/disk").json()["scanned_at"]:
+            break
+        time.sleep(0.1)
+    write("disk.json", c.get("/api/disk").json())
     write("overview.json", c.get("/api/overview").json())
 
     # a second machine reporting in (Windows paths)

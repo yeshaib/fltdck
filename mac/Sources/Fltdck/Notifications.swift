@@ -87,6 +87,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         ("docker.crashed", "A Docker container crashes or keeps restarting", true),
         ("docker.unhealthy", "A Docker container fails its health check", true),
         ("docker.recovered", "A Docker container is healthy again", false),
+        ("disk.reclaimable", "Lots of disk space can be freed", true),
+        ("disk.low", "The disk is almost full", true),
         ("repo.not_backed_up", "A repo isn't backed up", true),
         ("repo.conflict", "Merge conflicts", true),
         ("repo.unpushed", "Unpushed commits", true),

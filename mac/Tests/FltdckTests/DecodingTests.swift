@@ -53,6 +53,16 @@ final class DecodingTests: XCTestCase {
         XCTAssertEqual(o.activity.days.count, 91)
     }
 
+    func testDisk() throws {
+        let d = try fixture("disk", as: DiskReport.self)
+        XCTAssertEqual(d.areas.map(\.id), ["docker", "xcode", "android", "caches"])
+        XCTAssertGreaterThan(d.reclaimable, 30_000_000_000)
+        let avd = try XCTUnwrap(d.areas.flatMap(\.items).first { $0.key == "android:avd:pixel_9_api36" })
+        XCTAssertEqual(avd.actions, ["wipe", "delete"])
+        XCTAssertNotNil(avd.wipeFrees)
+        XCTAssertNotNil(d.areas.flatMap(\.items).first { $0.blocked != nil })
+    }
+
     func testDateFormats() {
         XCTAssertNotNil(ISODate.parse("2026-09-23T03:39:59Z"))
         XCTAssertNotNil(ISODate.parse("2026-08-29T10:00:00-07:00"))

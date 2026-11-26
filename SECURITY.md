@@ -11,6 +11,11 @@ fltdck runs a small web server on your machine and can act on your repos, so its
 - On request: clone repos, `git fetch`, create a GitHub repo and push (backup), remove merged branches/worktrees
   (git's safe commands only), start `claude remote-control` hosts, and start/stop/restart/pause containers
   (never remove them). Container actions are local-only unless `docker.remote_actions` is turned on.
+- Disk & Cleanup, only on request and only from the computer itself: prune Docker build cache and unused images,
+  remove a stopped container or unused volume you picked, delete simulators whose iOS version is gone, erase or
+  delete a simulator you picked, wipe or delete an Android emulator you picked, and clear Xcode DerivedData, Gradle
+  and package-manager caches. Running simulators/emulators, in-use volumes and a running Gradle daemon are refused,
+  and file deletions stay inside each tool's own folder.
 
 ## Network exposure
 

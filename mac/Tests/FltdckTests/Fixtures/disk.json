@@ -1,0 +1,241 @@
+{
+ "areas": [
+  {
+   "available": true,
+   "footprint": 31000000000,
+   "id": "docker",
+   "items": [
+    {
+     "actions": [
+      "clean"
+     ],
+     "blocked": null,
+     "bulk": true,
+     "detail": "Layers saved from image builds.",
+     "key": "docker:build-cache",
+     "label": "Build cache",
+     "meta": {},
+     "reclaimable": 12900000000,
+     "size": 14200000000
+    },
+    {
+     "actions": [
+      "clean"
+     ],
+     "blocked": null,
+     "bulk": true,
+     "detail": "Images no container uses.",
+     "key": "docker:images",
+     "label": "4 unused images",
+     "meta": {},
+     "reclaimable": 2400000000,
+     "size": 2400000000
+    },
+    {
+     "actions": [
+      "delete"
+     ],
+     "blocked": null,
+     "bulk": false,
+     "detail": "Stopped container \u00b7 acme/pdf-render:local",
+     "key": "docker:container:6f1c2a9d8e01",
+     "label": "pdf-render-test",
+     "meta": {},
+     "reclaimable": 0,
+     "size": 0
+    },
+    {
+     "actions": [
+      "delete"
+     ],
+     "blocked": null,
+     "bulk": false,
+     "detail": "Volume no container uses. Deleting it is permanent.",
+     "key": "docker:volume:api_pgdata_old",
+     "label": "api_pgdata_old",
+     "meta": {
+      "name": "api_pgdata_old"
+     },
+     "reclaimable": 600000000,
+     "size": 600000000
+    }
+   ],
+   "listed": 600000000,
+   "message": null,
+   "reclaimable": 15300000000,
+   "title": "Docker"
+  },
+  {
+   "available": true,
+   "footprint": 19000000000,
+   "id": "xcode",
+   "items": [
+    {
+     "actions": [
+      "clean"
+     ],
+     "blocked": null,
+     "bulk": true,
+     "detail": "Their iOS runtime is no longer installed.",
+     "key": "sim:unavailable",
+     "label": "5 simulators for removed iOS versions",
+     "meta": {},
+     "reclaimable": 1100000000,
+     "size": 1100000000
+    },
+    {
+     "actions": [
+      "clean"
+     ],
+     "blocked": null,
+     "bulk": true,
+     "detail": "Build products and indexes.",
+     "key": "xcode:derived_data",
+     "label": "Xcode DerivedData",
+     "meta": {},
+     "reclaimable": 6300000000,
+     "size": 6300000000
+    },
+    {
+     "actions": [
+      "erase",
+      "delete"
+     ],
+     "blocked": "Running: shut it down first",
+     "bulk": false,
+     "detail": "Simulator \u00b7 last used 2026-11-20.",
+     "key": "sim:device:5A1B0C9E-0000-4000-8000-000000000001",
+     "label": "iPhone 17 Pro (iOS 27.0)",
+     "meta": {},
+     "reclaimable": 7800000000,
+     "size": 7800000000
+    },
+    {
+     "actions": [
+      "erase",
+      "delete"
+     ],
+     "blocked": null,
+     "bulk": false,
+     "detail": "Simulator \u00b7 last used 2026-08-02.",
+     "key": "sim:device:5A1B0C9E-0000-4000-8000-000000000002",
+     "label": "iPad Air (iOS 26.2)",
+     "meta": {},
+     "reclaimable": 3400000000,
+     "size": 3400000000
+    }
+   ],
+   "listed": 11200000000,
+   "message": null,
+   "reclaimable": 7400000000,
+   "title": "iOS simulators & Xcode"
+  },
+  {
+   "available": true,
+   "footprint": 14000000000,
+   "id": "android",
+   "items": [
+    {
+     "actions": [
+      "clean"
+     ],
+     "blocked": null,
+     "bulk": true,
+     "detail": "Downloaded dependencies and build outputs.",
+     "key": "gradle:caches",
+     "label": "Gradle caches",
+     "meta": {},
+     "reclaimable": 8100000000,
+     "size": 8100000000
+    },
+    {
+     "actions": [
+      "wipe",
+      "delete"
+     ],
+     "blocked": null,
+     "bulk": false,
+     "detail": "Emulator \u00b7 last used 2026-11-24.",
+     "key": "android:avd:pixel_9_api36",
+     "label": "pixel_9_api36",
+     "meta": {
+      "wipe_frees": 4900000000
+     },
+     "reclaimable": 6200000000,
+     "size": 6200000000
+    },
+    {
+     "actions": [
+      "wipe",
+      "delete"
+     ],
+     "blocked": null,
+     "bulk": false,
+     "detail": "Emulator \u00b7 last used 2026-03-11.",
+     "key": "android:avd:old_api30",
+     "label": "old_api30",
+     "meta": {
+      "wipe_frees": 900000000
+     },
+     "reclaimable": 1400000000,
+     "size": 1400000000
+    }
+   ],
+   "listed": 7600000000,
+   "message": null,
+   "reclaimable": 8100000000,
+   "title": "Android emulators & Gradle"
+  },
+  {
+   "available": true,
+   "footprint": null,
+   "id": "caches",
+   "items": [
+    {
+     "actions": [
+      "clean"
+     ],
+     "blocked": null,
+     "bulk": true,
+     "detail": "Python packages uv downloaded.",
+     "key": "cache:uv",
+     "label": "uv cache",
+     "meta": {},
+     "reclaimable": 1900000000,
+     "size": 1900000000
+    },
+    {
+     "actions": [
+      "clean"
+     ],
+     "blocked": null,
+     "bulk": true,
+     "detail": "JavaScript packages npm downloaded.",
+     "key": "cache:npm",
+     "label": "npm cache",
+     "meta": {},
+     "reclaimable": 800000000,
+     "size": 800000000
+    }
+   ],
+   "listed": 0,
+   "message": null,
+   "reclaimable": 2700000000,
+   "title": "Package caches"
+  }
+ ],
+ "disk": {
+  "free": 123000000000,
+  "total": 994000000000,
+  "used": 871000000000
+ },
+ "reclaimable": 33500000000,
+ "results": [],
+ "running": {},
+ "scanned_at": "2026-11-26T04:49:42+00:00",
+ "scanning": false,
+ "thresholds": {
+  "alert_reclaimable": 10000000000.0,
+  "low_disk": 20000000000.0
+ }
+}

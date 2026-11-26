@@ -109,6 +109,7 @@ def run(port: int = 8799) -> None:
     tmp = Path(tempfile.mkdtemp(prefix="fltdck-demo-"))
     (tmp / "snapshot.json").write_text(json.dumps(snapshot()), encoding="utf-8")
     install_fake_docker()
+    install_fake_disk()
     cfg = Config(scan_roots=[tmp], cache_path=tmp / "snapshot.json", host="127.0.0.1", port=port,
                  claude_enabled=False, integrations={"scan_every_minutes": 0, "digest_time": None},
                  federation={"machine": "Studio Mac"})  # fictional: never show the real hostname
@@ -212,3 +213,39 @@ def install_fake_docker(home: str = "/Users/alex") -> None:
     dk._run = run
     dk.find_cli = lambda override=None: "docker"
     dk._lan_host = "studio-mac.local"
+
+
+def install_fake_disk() -> None:
+    """Make Disk & Cleanup show fictional areas instead of scanning this computer."""
+    from . import diskclean as dc
+    G = dc.GB
+    it = dc._item
+    areas = {
+        "docker": {"id": "docker", "title": "Docker", "available": True, "message": None, "footprint": int(31 * G), "items": [
+            it("docker:build-cache", "Build cache", int(14.2 * G), ["clean"], "Layers saved from image builds.", bulk=True,
+               reclaim=int(12.9 * G)),
+            it("docker:images", "4 unused images", int(2.4 * G), ["clean"], "Images no container uses.", bulk=True),
+            it("docker:container:6f1c2a9d8e01", "pdf-render-test", 0, ["delete"], "Stopped container · acme/pdf-render:local"),
+            it("docker:volume:api_pgdata_old", "api_pgdata_old", int(0.6 * G), ["delete"],
+               "Volume no container uses. Deleting it is permanent.", meta={"name": "api_pgdata_old"})]},
+        "xcode": {"id": "xcode", "title": "iOS simulators & Xcode", "available": True, "message": None, "footprint": int(19 * G), "items": [
+            it("sim:unavailable", "5 simulators for removed iOS versions", int(1.1 * G), ["clean"],
+               "Their iOS runtime is no longer installed.", bulk=True),
+            it("xcode:derived_data", "Xcode DerivedData", int(6.3 * G), ["clean"], "Build products and indexes.", bulk=True),
+            it("sim:device:5A1B0C9E-0000-4000-8000-000000000001", "iPhone 17 Pro (iOS 27.0)", int(7.8 * G), ["erase", "delete"],
+               "Simulator · last used 2026-11-20.", blocked="Running: shut it down first"),
+            it("sim:device:5A1B0C9E-0000-4000-8000-000000000002", "iPad Air (iOS 26.2)", int(3.4 * G), ["erase", "delete"],
+               "Simulator · last used 2026-08-02.")]},
+        "android": {"id": "android", "title": "Android emulators & Gradle", "available": True, "message": None, "footprint": int(14 * G), "items": [
+            it("gradle:caches", "Gradle caches", int(8.1 * G), ["clean"], "Downloaded dependencies and build outputs.", bulk=True),
+            it("android:avd:pixel_9_api36", "pixel_9_api36", int(6.2 * G), ["wipe", "delete"], "Emulator · last used 2026-11-24.",
+               meta={"wipe_frees": int(4.9 * G)}),
+            it("android:avd:old_api30", "old_api30", int(1.4 * G), ["wipe", "delete"], "Emulator · last used 2026-03-11.",
+               meta={"wipe_frees": int(0.9 * G)})]},
+        "caches": {"id": "caches", "title": "Package caches", "available": True, "message": None, "footprint": None, "items": [
+            it("cache:uv", "uv cache", int(1.9 * G), ["clean"], "Python packages uv downloaded.", bulk=True),
+            it("cache:npm", "npm cache", int(0.8 * G), ["clean"], "JavaScript packages npm downloaded.", bulk=True)]},
+    }
+    dc.DiskCleanup.scan_area = lambda self, area: json.loads(json.dumps(areas[area]))
+    dc.DiskCleanup.disk = lambda self: {"total": int(994 * G), "used": int(871 * G), "free": int(123 * G)}
+    dc.DiskCleanup._do = lambda self, area, item, action: self.running.pop(item["key"], None)   # demo: nothing happens

@@ -4,7 +4,7 @@
    "branches": [
     {
      "deletable": true,
-     "last_commit": "2026-10-11T14:45:16-05:00",
+     "last_commit": "2026-11-25T22:49:42-06:00",
      "merged": true,
      "name": "feature/done",
      "upstream_gone": false
@@ -12,7 +12,7 @@
    ],
    "default_branch": "main",
    "prunable": 0,
-   "repo": "/var/folders/hg/w53c2hhs2rqb6cjmd_w3mvpc0000gn/T/tmpooh3x_5l/game",
+   "repo": "/var/folders/hg/w53c2hhs2rqb6cjmd_w3mvpc0000gn/T/tmpgom7rz59/game",
    "worktrees": []
   }
  ]

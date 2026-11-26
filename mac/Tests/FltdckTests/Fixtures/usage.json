@@ -2,181 +2,181 @@
  "daily": [
   {
    "cache_read": 0,
-   "date": "2026-09-12",
+   "date": "2026-10-27",
    "output": 0,
    "tokens": 0
   },
   {
    "cache_read": 0,
-   "date": "2026-09-13",
+   "date": "2026-10-28",
    "output": 0,
    "tokens": 0
   },
   {
    "cache_read": 0,
-   "date": "2026-09-14",
+   "date": "2026-10-29",
    "output": 0,
    "tokens": 0
   },
   {
    "cache_read": 0,
-   "date": "2026-09-15",
+   "date": "2026-10-30",
    "output": 0,
    "tokens": 0
   },
   {
    "cache_read": 0,
-   "date": "2026-09-16",
+   "date": "2026-10-31",
    "output": 0,
    "tokens": 0
   },
   {
    "cache_read": 0,
-   "date": "2026-09-17",
+   "date": "2026-11-01",
    "output": 0,
    "tokens": 0
   },
   {
    "cache_read": 0,
-   "date": "2026-09-18",
+   "date": "2026-11-02",
    "output": 0,
    "tokens": 0
   },
   {
    "cache_read": 0,
-   "date": "2026-09-19",
+   "date": "2026-11-03",
    "output": 0,
    "tokens": 0
   },
   {
    "cache_read": 0,
-   "date": "2026-09-20",
+   "date": "2026-11-04",
    "output": 0,
    "tokens": 0
   },
   {
    "cache_read": 0,
-   "date": "2026-09-21",
+   "date": "2026-11-05",
    "output": 0,
    "tokens": 0
   },
   {
    "cache_read": 0,
-   "date": "2026-09-22",
+   "date": "2026-11-06",
    "output": 0,
    "tokens": 0
   },
   {
    "cache_read": 20000,
-   "date": "2026-09-23",
+   "date": "2026-11-07",
    "output": 900,
    "tokens": 6100
   },
   {
    "cache_read": 0,
-   "date": "2026-09-24",
+   "date": "2026-11-08",
    "output": 0,
    "tokens": 0
   },
   {
    "cache_read": 20000,
-   "date": "2026-09-25",
+   "date": "2026-11-09",
    "output": 900,
    "tokens": 6100
   },
   {
    "cache_read": 0,
-   "date": "2026-09-26",
+   "date": "2026-11-10",
    "output": 0,
    "tokens": 0
   },
   {
    "cache_read": 20000,
-   "date": "2026-09-27",
+   "date": "2026-11-11",
    "output": 900,
    "tokens": 6100
   },
   {
    "cache_read": 0,
-   "date": "2026-09-28",
+   "date": "2026-11-12",
    "output": 0,
    "tokens": 0
   },
   {
    "cache_read": 20000,
-   "date": "2026-09-29",
+   "date": "2026-11-13",
    "output": 900,
    "tokens": 6100
   },
   {
    "cache_read": 0,
-   "date": "2026-09-30",
+   "date": "2026-11-14",
    "output": 0,
    "tokens": 0
   },
   {
    "cache_read": 20000,
-   "date": "2026-10-01",
+   "date": "2026-11-15",
    "output": 900,
    "tokens": 6100
   },
   {
    "cache_read": 0,
-   "date": "2026-10-02",
+   "date": "2026-11-16",
    "output": 0,
    "tokens": 0
   },
   {
    "cache_read": 20000,
-   "date": "2026-10-03",
+   "date": "2026-11-17",
    "output": 900,
    "tokens": 6100
   },
   {
    "cache_read": 0,
-   "date": "2026-10-04",
+   "date": "2026-11-18",
    "output": 0,
    "tokens": 0
   },
   {
    "cache_read": 20000,
-   "date": "2026-10-05",
+   "date": "2026-11-19",
    "output": 900,
    "tokens": 6100
   },
   {
    "cache_read": 0,
-   "date": "2026-10-06",
+   "date": "2026-11-20",
    "output": 0,
    "tokens": 0
   },
   {
    "cache_read": 20000,
-   "date": "2026-10-07",
+   "date": "2026-11-21",
    "output": 900,
    "tokens": 6100
   },
   {
    "cache_read": 0,
-   "date": "2026-10-08",
+   "date": "2026-11-22",
    "output": 0,
    "tokens": 0
   },
   {
    "cache_read": 20000,
-   "date": "2026-10-09",
+   "date": "2026-11-23",
    "output": 900,
    "tokens": 6100
   },
   {
    "cache_read": 0,
-   "date": "2026-10-10",
+   "date": "2026-11-24",
    "output": 0,
    "tokens": 0
   },
   {
    "cache_read": 20000,
-   "date": "2026-10-11",
+   "date": "2026-11-25",
    "output": 900,
    "tokens": 6100
   }
@@ -203,8 +203,8 @@
   {
    "cache_read_month": 200000,
    "cwd": "/Users/alex/code/api",
-   "first": "2026-09-23T19:45:16.872730+00:00",
-   "last": "2026-10-11T19:45:16.872730+00:00",
+   "first": "2026-11-08T04:49:42.608087+00:00",
+   "last": "2026-11-26T04:49:42.608087+00:00",
    "messages": 10,
    "name": null,
    "output_month": 9000,
@@ -215,6 +215,6 @@
   }
  ],
  "today": 6100,
- "updated_at": "2026-10-11T19:45:16+00:00",
+ "updated_at": "2026-11-26T04:49:42+00:00",
  "week": 24400
 }

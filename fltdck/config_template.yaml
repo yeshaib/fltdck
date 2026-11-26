@@ -50,6 +50,13 @@ docker:
   # devices that have the token (logs always stay local: they can contain secrets).
   remote_actions: false
 
+disk:
+  # Disk & Cleanup: Docker, iOS simulators / Xcode, Android emulators / Gradle and package caches.
+  # Nothing is removed automatically; these only control the background scan and alerts.
+  scan_hours: 6
+  alert_reclaimable_gb: 10  # alert once when this much can be freed (0 = off)
+  low_disk_gb: 20           # alert when free space drops below this (0 = off)
+
 # Report this machine's repos to a primary fltdck (see README → Multiple machines).
 # federation:
 #   machine: "Laptop"

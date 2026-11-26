@@ -47,6 +47,7 @@ class Config:
     claude_cli: str | None = None           # override path to the `claude` binary
     federation: dict = field(default_factory=dict)
     docker: dict = field(default_factory=dict)
+    disk: dict = field(default_factory=dict)
     remote_host_pty: bool = platform.pty_default()  # run `claude remote-control` under a pseudo-terminal
     source: Path | None = None
 
@@ -95,6 +96,7 @@ def load_config(path: str | os.PathLike | None = None, create: bool = True) -> C
         integrations=data.get("integrations") or {},
         federation=data.get("federation") or {},
         docker=data.get("docker") or {},
+        disk=data.get("disk") or {},
         claude_cli=str(claude["cli"]) if claude.get("cli") else None,
         remote_host_pty=bool(claude.get("remote_host_pty", platform.pty_default())),
         source=path if path.exists() else None,

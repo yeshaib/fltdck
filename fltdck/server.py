@@ -19,7 +19,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel
 
-from . import backup, claude, docker, tailscale, version, osplatform as platform, claude_cli, cleanup, events, github, github_activity, insights
+from . import backup, claude, diskclean, docker, tailscale, version, osplatform as platform, claude_cli, cleanup, events, github, github_activity, insights
 from .telegram import TelegramError, TelegramService
 from .usage import UsageIndex
 from .remote_hosts import HostManager
@@ -79,6 +79,11 @@ class State:
 
         threading.Thread(target=run, daemon=True, name=f"fltdck-{kind}").start()
         return True
+
+
+class DiskCleanReq(BaseModel):
+    key: str
+    action: str
 
 
 class ServeReq(BaseModel):
@@ -190,6 +195,8 @@ def create_app(cfg: Config | None = None) -> FastAPI:
                                        for c in r["clones"]],
                        stats_every=max(10.0, float(dk_cfg.get("poll_seconds", 30))))
     dk_enabled = bool(dk_cfg.get("enabled", True))
+    disk = diskclean.DiskCleanup(cfg.disk, cfg.cache_path.parent / "disk_alerts.json",
+                                 emit=lambda t, title, text, data: engine.emit(t, title, text, data))
     watch = github_activity.WatchList(cfg.cache_path.parent / "watched_repos.json")
     gh_state: dict = {"activity": None, "error": None}
 
@@ -307,6 +314,10 @@ def create_app(cfg: Config | None = None) -> FastAPI:
         c = dk.act(p["container_id"], p.get("action", "restart"))
         return f"{c['name']}: {c['state']}" + (f" ({c['health']})" if c.get("health") else "")
 
+    def act_disk_scan(_p):
+        threading.Thread(target=disk.scan, daemon=True, name="fltdck-disk-scan").start()
+        return "Rescanning disk usage…"
+
     def cmd_docker(_arg):
         if not dk_enabled:
             return "Docker is turned off in the fltdck config."
@@ -335,7 +346,7 @@ def create_app(cfg: Config | None = None) -> FastAPI:
 
     tg = TelegramService(cfg.cache_path.parent / "telegram.json",
                          actions={"fetch_all": act_fetch, "refresh": act_refresh, "retry_host": act_retry_host,
-                                  "start_rc": act_start_rc, "clone": act_clone, "docker": act_docker, "ping": lambda p: "Buttons work ✓"},
+                                  "start_rc": act_start_rc, "clone": act_clone, "docker": act_docker, "disk_scan": act_disk_scan, "ping": lambda p: "Buttons work ✓"},
                          commands={"/status": lambda a: insights.digest_text(state.snapshot, read_claude(), gh_state["activity"]),
                                    "/hosts": cmd_hosts, "/rc": cmd_rc, "/fetch": lambda a: act_fetch({}), "/docker": cmd_docker,
                                    "/help": lambda a: "/status · /hosts · /rc <repo> · /fetch · /docker"})
@@ -360,6 +371,8 @@ def create_app(cfg: Config | None = None) -> FastAPI:
             return [{"label": "Open failing check", "url": d["url"]}]
         if t in ("pr.review_requested", "pr.reviewed") and d.get("url"):
             return [{"label": "Open PR", "url": d["url"]}]
+        if t in ("disk.reclaimable", "disk.low"):
+            return [{"label": "Rescan disk", "action": "disk_scan"}]
         if t in ("docker.crashed", "docker.unhealthy") and d.get("container_id"):
             return [{"label": f"Restart {d.get('name') or 'container'}", "action": "docker",
                      "params": {"container_id": d["container_id"], "action": "restart"}}]
@@ -377,6 +390,7 @@ def create_app(cfg: Config | None = None) -> FastAPI:
         threading.Thread(target=github_loop, daemon=True, name="fltdck-github").start()
         threading.Thread(target=usage_loop, daemon=True, name="fltdck-usage").start()
         threading.Thread(target=tg.run_forever, daemon=True, name="fltdck-telegram").start()
+        threading.Thread(target=disk.run_forever, args=(app_state["stop"],), daemon=True, name="fltdck-disk").start()
         threading.Thread(target=version.run_forever, args=(github.gh, app_state["stop"]), daemon=True,
                          name="fltdck-update-check").start()
         if dk_enabled:
@@ -504,6 +518,16 @@ def create_app(cfg: Config | None = None) -> FastAPI:
         for g in insights.attention_by_repo(rows):
             items.append({"kind": "repo", "severity": min(3, g["severity"] + 1) if g["severity"] else 0,
                           "title": g["repo"], "detail": g["detail"], "repo_key": g["row_key"], "path": g["path"]})
+        dv = disk.overview()
+        if dv["scanned_at"]:
+            t = dv["thresholds"]
+            if t["low_disk"] > 0 and dv["disk"]["free"] < t["low_disk"]:
+                items.append({"kind": "disk", "severity": 0, "title": "Disk almost full",
+                              "detail": f"{dv['disk']['free'] / 1e9:.0f} GB free · {dv['reclaimable'] / 1e9:.0f} GB can be freed"})
+            elif t["alert_reclaimable"] > 0 and dv["reclaimable"] >= t["alert_reclaimable"]:
+                items.append({"kind": "disk", "severity": 2, "title": f"{dv['reclaimable'] / 1e9:.0f} GB can be freed",
+                              "detail": "Build caches and leftovers: " + ", ".join(
+                                  a["title"] for a in dv["areas"] if a.get("reclaimable", 0) > 5e8)})
         items.sort(key=lambda i: i["severity"])
         usage = None
         if cfg.claude_enabled:
@@ -528,7 +552,33 @@ def create_app(cfg: Config | None = None) -> FastAPI:
             "activity": {k: a.get(k) for k in ("today", "week", "prev_week", "month", "streak", "active_days_30")}
                         | {"days": a.get("days") or [], "repos": (a.get("repos") or [])[:5]},
             "machines": registry.machines(),
+            "disk": {"scanned_at": dv["scanned_at"], "reclaimable": dv["reclaimable"], **dv["disk"]},
         }
+
+    @app.get("/api/disk")
+    def disk_overview():
+        """Disk & Cleanup. Viewable with the token; cleaning only on this computer."""
+        o = disk.overview()
+        if o["scanned_at"] is None and not o["scanning"]:
+            threading.Thread(target=disk.scan, daemon=True, name="fltdck-disk-scan").start()
+            o["scanning"] = True
+        return o
+
+    @app.post("/api/disk/scan")
+    def disk_rescan(request: Request):
+        local_only(request)
+        threading.Thread(target=disk.scan, daemon=True, name="fltdck-disk-scan").start()
+        return {"started": True}
+
+    @app.post("/api/disk/clean")
+    def disk_clean(req: DiskCleanReq, request: Request):
+        local_only(request)   # deletes things: only from this computer
+        try:
+            return disk.start(req.key, req.action)
+        except KeyError:
+            raise HTTPException(404, "That item isn't there anymore. Rescan and try again.")
+        except diskclean.CleanupError as e:
+            raise HTTPException(409, str(e))
 
     @app.get("/api/phone")
     def phone_links(request: Request, refresh: bool = False):

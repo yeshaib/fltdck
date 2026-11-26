@@ -126,6 +126,33 @@ def tailscale_candidates() -> list[str]:
     return ["/Applications/Tailscale.app/Contents/MacOS/Tailscale", "/usr/local/bin/tailscale", "/usr/bin/tailscale"]
 
 
+def cleanup_paths() -> dict[str, Path]:
+    """Where developer tools keep caches, simulators and emulators (only the ones that exist are shown)."""
+    home = Path.home()
+    android = Path(os.environ.get("ANDROID_AVD_HOME") or (home / ".android" / "avd"))
+    gradle = Path(os.environ.get("GRADLE_USER_HOME") or (home / ".gradle")) / "caches"
+    out = {"android_avd": android, "gradle_caches": gradle}
+    if IS_MAC:
+        dev = home / "Library" / "Developer"
+        out |= {"sim_devices": dev / "CoreSimulator" / "Devices", "derived_data": dev / "Xcode" / "DerivedData",
+                "device_support": dev / "Xcode" / "iOS DeviceSupport",
+                "docker_disk": home / "Library" / "Containers" / "com.docker.docker" / "Data" / "vms" / "0" / "data" / "Docker.raw"}
+    elif IS_WINDOWS:
+        local = Path(os.environ.get("LOCALAPPDATA", home / "AppData" / "Local"))
+        out |= {"docker_disk": local / "Docker" / "wsl" / "disk" / "docker_data.vhdx"}
+    return out
+
+
+def android_tool_dirs() -> list[str]:
+    """Android SDK cmdline-tools locations (avdmanager), when they aren't on PATH."""
+    home = Path.home()
+    sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or str(
+        (Path(os.environ.get("LOCALAPPDATA", home)) / "Android" / "Sdk") if IS_WINDOWS
+        else (home / "Library" / "Android" / "sdk") if IS_MAC else (home / "Android" / "Sdk"))
+    tools = Path(sdk) / "cmdline-tools"
+    return [str(p / "bin") for p in sorted(tools.glob("*"), reverse=True)] if tools.is_dir() else []
+
+
 def docker_candidates() -> list[str]:
     """Where Docker Desktop, OrbStack and distro packages put the docker CLI, if it isn't on PATH."""
     home = Path.home()

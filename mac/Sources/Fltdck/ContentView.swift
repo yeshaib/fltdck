@@ -31,6 +31,8 @@ struct ContentView: View {
                         CleanupView()
                     } else if store.sidebar == .docker {
                         DockerView()
+                    } else if store.sidebar == .disk {
+                        DiskView()
                     } else {
                         VStack(spacing: 0) {
                             Banners()
@@ -76,6 +78,7 @@ struct ContentView: View {
         case .usage: "Claude Usage"
         case .cleanup: "Worktrees & Branches"
         case .docker: "Docker"
+        case .disk: "Disk & Cleanup"
         case .machine(let n): n
         case .owner(let o): o
         }
@@ -129,6 +132,10 @@ struct Sidebar: View {
                     item(.docker, "Containers", "shippingbox",
                          tint: store.docker?.problems.isEmpty == false ? .red : nil)
                 }
+            }
+            Section("This Mac") {
+                item(.disk, "Disk & Cleanup", "internaldrive",
+                     tint: store.overview?.attention.contains { $0.kind == "disk" && $0.severity == 0 } == true ? .red : nil)
             }
             if let machines = store.snapshot?.machines, !machines.isEmpty {
                 Section("Machines") {

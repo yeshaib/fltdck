@@ -316,6 +316,7 @@ private struct AttentionCard: View {
         case "build": ("xmark.octagon", .red)
         case "review": ("arrow.triangle.pull", .blue)
         case "docker": ("shippingbox", .red)
+        case "disk": ("internaldrive", i.severity == 0 ? .red : .blue)
         default: ("book.closed", i.severity == 0 ? .red : .orange)
         }
         return HStack(spacing: 12) {
@@ -337,6 +338,8 @@ private struct AttentionCard: View {
                 .buttonStyle(.borderedProminent).tint(i.kind == "claude" ? .purple : .accentColor).controlSize(.small)
         } else if i.kind == "docker" {
             Button("Docker") { store.sidebar = .docker }.controlSize(.small)
+        } else if i.kind == "disk" {
+            Button("Clean Up") { store.sidebar = .disk }.controlSize(.small)
         } else if i.kind == "repo", let key = i.repoKey {
             Button("Show") { store.sidebar = .all; store.selection = key }.controlSize(.small)
         }

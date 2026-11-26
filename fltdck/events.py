@@ -42,12 +42,17 @@ EVENT_TYPES = {
     "ci.fixed": "A watched repo's build is passing again",
     "pr.review_requested": "Someone requested your review on a PR",
     "pr.reviewed": "Your PR was approved or got changes requested",
+    "docker.crashed": "A Docker container crashed or keeps restarting",
+    "docker.unhealthy": "A Docker container fails its health check",
+    "docker.recovered": "A Docker container is healthy again",
+    "disk.reclaimable": "Lots of disk space can be freed (Disk & Cleanup)",
+    "disk.low": "The disk is almost full",
     "digest.daily": "Daily summary",
     "fltdck.test": "Test event",
 }
 DEFAULT_WEBHOOK_EVENTS = [t for t in EVENT_TYPES
                           if t not in ("repo.uncommitted", "claude.remote_restored", "remote.host_restarted",
-                                       "ci.fixed")]
+                                       "ci.fixed", "docker.recovered")]
 KIND_TO_EVENT = {"not_backed_up": "repo.not_backed_up", "conflict": "repo.conflict", "unpushed": "repo.unpushed",
                  "uncommitted": "repo.uncommitted", "behind": "repo.behind"}
 

@@ -32,6 +32,10 @@ with a menu bar item and an ambient display mode for a spare screen.
 - **Docker:** every container with its state, health, CPU/memory and published ports as clickable links,
   grouped by Compose project and linked to the repo it was started from. Start, stop, restart and logs on the
   machine itself; an alert when a container crashes or fails its health check.
+- **Disk & Cleanup:** how much space Docker (build cache, unused images, stopped containers, unused volumes),
+  iOS simulators and Xcode, Android emulators and Gradle, and package caches (uv, npm, pip, Homebrew) take, and
+  what can go. Rebuildable caches clean in one click; simulators, emulators and volumes are picked one by one.
+  Nothing is removed automatically; you get an alert when a lot can be freed or the disk is nearly full.
 - **Several machines:** each runs its own fltdck; a primary shows every machine's repos (view only).
 
 The macOS ambient display, made for a small second screen:
@@ -82,6 +86,7 @@ The config is created on first run with the code folders found on your machine (
 | `server.token` | none | Required for network access; open `http://host:3583/?token=…` once |
 | `claude.enabled` | `true` | Read Claude Code session metadata from `~/.claude` |
 | `integrations.*` | | Background rescans, GitHub polling, digest time, webhooks |
+| `disk.*` | | Background scan interval and the alert thresholds for Disk & Cleanup |
 | `docker.*` | on | Container list and alerts; `remote_actions: true` allows start/stop with the token |
 | `federation.*` | | Report this machine's repos to a primary (see below) |
 
