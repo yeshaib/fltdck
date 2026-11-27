@@ -141,3 +141,34 @@ def test_api_view_remote_clean_local_only(tmp_path, monkeypatch):
     assert lan.post("/api/disk/scan").status_code == 403
     local = TestClient(app, client=("127.0.0.1", 1))
     assert local.post("/api/disk/clean", json={"key": "cache:nope", "action": "clean"}).status_code == 404
+
+
+def test_start_returns_at_once_and_a_second_click_is_refused(tmp_path, monkeypatch):
+    import threading
+    import time
+    d = diskclean.DiskCleanup({}, tmp_path / "s.json")
+    sim = diskclean._item("sim:device:ABC", "iPhone", 10, ["erase", "delete"])
+    d.areas = {"xcode": {"id": "xcode", "items": [sim]}}
+    gate, done = threading.Event(), []
+    monkeypatch.setattr(d, "scan_area", lambda area: (gate.wait(5), {"id": area, "items": [sim]})[1])   # slow rescan
+    monkeypatch.setattr(diskclean, "xcode_action", lambda key, action, paths: done.append(action) or "Done.")
+    t = time.monotonic()
+    assert d.start("sim:device:ABC", "erase")["started"]
+    with pytest.raises(diskclean.CleanupError, match="Already running"):
+        d.start("sim:device:ABC", "delete")
+    assert time.monotonic() - t < 1 and done == []          # the slow recheck hasn't even finished
+    gate.set()
+    for _ in range(100):
+        if not d.running:
+            break
+        time.sleep(0.05)
+    assert done == ["erase"] and d.results[0]["ok"]
+    # Gone by the time the background recheck runs: reported as a failed result, nothing is done.
+    d.areas = {"xcode": {"id": "xcode", "items": [sim]}}
+    monkeypatch.setattr(d, "scan_area", lambda area: {"id": area, "items": []})
+    d.start("sim:device:ABC", "delete")
+    for _ in range(100):
+        if not d.running:
+            break
+        time.sleep(0.05)
+    assert done == ["erase"] and not d.results[0]["ok"] and "isn't there" in d.results[0]["error"]

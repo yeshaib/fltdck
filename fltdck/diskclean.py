@@ -449,37 +449,52 @@ class DiskCleanup:
 
     # --- actions
 
-    def find(self, key: str) -> tuple[str, dict]:
+    def _area_of(self, key: str) -> str:
         area = {"docker": "docker", "sim": "xcode", "xcode": "xcode", "android": "android", "gradle": "android",
                 "cache": "caches"}.get(key.split(":", 1)[0])
         if not area:
             raise KeyError(key)
-        fresh = self.scan_area(area)          # act only on what's there right now
-        with self.lock:
-            self.areas[area] = fresh
-        item = next((i for i in fresh["items"] if i["key"] == key), None)
+        return area
+
+    def _check(self, area: str, key: str, action: str, items: list[dict]) -> dict:
+        item = next((i for i in items if i["key"] == key), None)
         if not item:
             raise KeyError(key)
-        return area, item
-
-    def start(self, key: str, action: str) -> dict:
-        with self.lock:
-            if key in self.running:
-                raise CleanupError("Already running.")
-        area, item = self.find(key)
         if action not in item["actions"]:
             raise CleanupError(f"{item['label']} can't be {action}d.")
         if item["blocked"]:
             raise CleanupError(item["blocked"])
+        return item
+
+    def find(self, key: str, action: str) -> tuple[str, dict]:
+        """Rescan the item's area and check it's still there and still allowed (slow: simulators run du)."""
+        area = self._area_of(key)
+        fresh = self.scan_area(area)          # act only on what's there right now
         with self.lock:
+            self.areas[area] = fresh
+        return area, self._check(area, key, action, fresh["items"])
+
+    def start(self, key: str, action: str) -> dict:
+        """Check against the last scan and return at once; the slow recheck and the cleanup run in the background."""
+        area = self._area_of(key)
+        with self.lock:
+            cached = self.areas.get(area)
+        if cached is None:
+            cached = self.scan_area(area)
+            with self.lock:
+                self.areas[area] = cached
+        item = self._check(area, key, action, cached["items"])
+        with self.lock:
+            if key in self.running:           # checked and claimed together: a second click can't start a second run
+                raise CleanupError("Already running.")
             self.running[key] = action
-        threading.Thread(target=self._do, args=(area, item, action), daemon=True, name="fltdck-cleanup").start()
+        threading.Thread(target=self._do, args=(key, action, item), daemon=True, name="fltdck-cleanup").start()
         return {"started": True, "key": key, "action": action}
 
-    def _do(self, area: str, item: dict, action: str) -> None:
-        key, before = item["key"], self.disk()["free"]
-        t0 = time.time()
+    def _do(self, key: str, action: str, listed: dict) -> None:
+        t0, before, area, item = time.time(), self.disk()["free"], self._area_of(key), listed
         try:
+            area, item = self.find(key, action)
             if area == "docker":
                 msg = docker_action(key, action)
             elif area == "xcode":
@@ -489,22 +504,27 @@ class DiskCleanup:
             else:
                 msg = cache_action(key)
             ok, error = True, None
+        except KeyError:
+            ok, msg, error = False, None, "It isn't there anymore."
         except (CleanupError, dk.DockerError, OSError, subprocess.SubprocessError) as e:
             ok, msg, error = False, None, str(e)
-        try:
-            fresh = self.scan_area(area)
-        except Exception:
-            fresh = None
         freed = max(0, self.disk()["free"] - before)
         with self.lock:
-            if fresh:
-                self.areas[area] = fresh
+            if ok and action != "erase" and area in self.areas:   # gone: hide it now, the rescan below confirms
+                a = self.areas[area]
+                self.areas[area] = {**a, "items": [i for i in a["items"] if i["key"] != key]}
             self.running.pop(key, None)
             self.results.insert(0, {"key": key, "label": item["label"], "action": action, "ok": ok, "message": msg,
                                     "error": error, "freed": freed, "expected": item["reclaimable"] if action != "erase" else None,
                                     "seconds": round(time.time() - t0, 1),
                                     "at": datetime.now(timezone.utc).isoformat(timespec="seconds")})
             del self.results[20:]
+        try:
+            fresh = self.scan_area(area)
+            with self.lock:
+                self.areas[area] = fresh
+        except Exception:
+            pass
 
     # --- alerts (each fires once per crossing; the state survives restarts)
 
