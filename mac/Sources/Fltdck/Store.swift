@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Observation
 import SwiftUI
@@ -218,7 +219,27 @@ final class Store {
     }
 
     func refresh() { Task { await startJob { try await $0.refresh() } } }
-    func fetchAll() { Task { await startJob { try await $0.fetchAll() } } }
+    /// Fetching touches every clone and the network, so it says what it does and asks first.
+    func fetchAll() {
+        let n = snapshot?.summary.localTotal ?? 0
+        let a = NSAlert()
+        a.messageText = "Fetch all remotes?"
+        a.informativeText = """
+            This runs “git fetch --all --prune” in \(n > 0 ? "each of your \(n) local clones" : "every local clone"). \
+            It downloads new commits, branches and tags from GitHub (and any other remotes), so the ahead/behind \
+            counts are up to date.
+
+            It doesn't change your files, your checked-out branches or anything you're working on: nothing is merged \
+            or pulled. Branches deleted on GitHub are dropped from the remote-branch list (--prune).
+
+            It uses the network and can take a minute or two.
+            """
+        a.addButton(withTitle: "Fetch")
+        a.addButton(withTitle: "Cancel")
+        NSApp.activate()
+        guard a.runModal() == .alertFirstButtonReturn else { return }
+        Task { await startJob { try await $0.fetchAll() } }
+    }
 
     private func startJob(_ call: (APIClient) async throws -> JobResponse) async {
         do {

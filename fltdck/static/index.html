@@ -749,7 +749,15 @@ async function startJob(path) {
   catch (err) { toast(err.message, 5000); }
 }
 $("#btn-refresh").onclick = () => startJob("/api/refresh");
-$("#btn-fetch").onclick = () => startJob("/api/fetch");
+// Fetching touches every clone and the network, so say what it does first.
+const FETCH_EXPLAIN = (n) => `Fetch all remotes?
+
+This runs "git fetch --all --prune" in ${n ? `each of your ${n} local clones` : "every local clone"}. It downloads new commits, branches and tags from GitHub (and any other remotes), so the ahead/behind counts here are up to date.
+
+It doesn't change your files, your checked-out branches or anything you're working on: nothing is merged or pulled. Branches deleted on GitHub are dropped from the remote-branch list (--prune).
+
+It uses the network and can take a minute or two.`;
+$("#btn-fetch").onclick = () => confirm(FETCH_EXPLAIN(snap?.summary?.local_total)) && startJob("/api/fetch");
 
 let polling = false;
 async function poll() {
