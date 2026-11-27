@@ -1,0 +1,118 @@
+{
+ "crumbs": [
+  {
+   "name": "Home",
+   "path": "/Users/demo"
+  }
+ ],
+ "entries": [
+  {
+   "blocked": "A main folder of your home folder: open it and pick what's inside.",
+   "kind": "dir",
+   "measured": true,
+   "modified": null,
+   "name": "Library",
+   "package": false,
+   "path": "/Users/demo/Library",
+   "private": null,
+   "size": 61000000000
+  },
+  {
+   "blocked": "A main folder of your home folder: open it and pick what's inside.",
+   "kind": "dir",
+   "measured": true,
+   "modified": null,
+   "name": "Development",
+   "package": false,
+   "path": "/Users/demo/Development",
+   "private": null,
+   "size": 48000000000
+  },
+  {
+   "blocked": "A main folder of your home folder: open it and pick what's inside.",
+   "kind": "dir",
+   "measured": true,
+   "modified": null,
+   "name": ".cache",
+   "package": false,
+   "path": "/Users/demo/.cache",
+   "private": null,
+   "size": 7400000000
+  },
+  {
+   "blocked": "A main folder of your home folder: open it and pick what's inside.",
+   "kind": "dir",
+   "measured": true,
+   "modified": null,
+   "name": ".ollama",
+   "package": false,
+   "path": "/Users/demo/.ollama",
+   "private": null,
+   "size": 5100000000
+  },
+  {
+   "blocked": "A main folder of your home folder: open it and pick what's inside.",
+   "kind": "dir",
+   "measured": true,
+   "modified": null,
+   "name": "VMs",
+   "package": false,
+   "path": "/Users/demo/VMs",
+   "private": null,
+   "size": 22000000000
+  },
+  {
+   "blocked": "A standard folder of your home folder.",
+   "kind": "dir",
+   "measured": true,
+   "modified": null,
+   "name": "Desktop",
+   "package": false,
+   "path": "/Users/demo/Desktop",
+   "private": "ask",
+   "size": 0
+  },
+  {
+   "blocked": "A standard folder of your home folder.",
+   "kind": "dir",
+   "measured": true,
+   "modified": null,
+   "name": "Documents",
+   "package": false,
+   "path": "/Users/demo/Documents",
+   "private": "ask",
+   "size": 0
+  },
+  {
+   "blocked": "A standard folder of your home folder.",
+   "kind": "dir",
+   "measured": true,
+   "modified": null,
+   "name": "Downloads",
+   "package": false,
+   "path": "/Users/demo/Downloads",
+   "private": "ask",
+   "size": 0
+  },
+  {
+   "blocked": null,
+   "kind": "file",
+   "measured": true,
+   "modified": null,
+   "name": "notes-export.zip",
+   "package": false,
+   "path": "/Users/demo/notes-export.zip",
+   "private": null,
+   "size": 1300000000
+  }
+ ],
+ "hidden": 0,
+ "path": "/Users/demo",
+ "scanned_at": "2026-11-27T05:49:01+00:00",
+ "scanning": false,
+ "size": 144800000000,
+ "small": {
+  "count": 4,
+  "size": 120000
+ }
+}

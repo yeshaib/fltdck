@@ -63,6 +63,18 @@ final class DecodingTests: XCTestCase {
         XCTAssertNotNil(d.areas.flatMap(\.items).first { $0.blocked != nil })
     }
 
+    func testStorage() throws {
+        let r = try fixture("storage", as: StorageReport.self)
+        XCTAssertEqual(r.finders.map(\.id), ["junk", "big", "downloads", "trash", "backups"])
+        XCTAssertEqual(r.private.map(\.name), ["Desktop", "Documents", "Downloads"])
+        XCTAssertEqual(r.finders.first { $0.id == "downloads" }?.ask, "Downloads")
+        XCTAssertEqual(r.finders.first { $0.id == "trash" }?.items.first?.actions, ["empty"])
+        let l = try fixture("storage_browse", as: StorageListing.self)
+        XCTAssertEqual(l.crumbs.map(\.name), ["Home"])
+        XCTAssertEqual(l.entries.first { $0.name == "Desktop" }?.private, "ask")
+        XCTAssertTrue(l.entries.first { $0.name == "Development" }?.isFolder == true)
+    }
+
     func testDateFormats() {
         XCTAssertNotNil(ISODate.parse("2026-09-23T03:39:59Z"))
         XCTAssertNotNil(ISODate.parse("2026-08-29T10:00:00-07:00"))

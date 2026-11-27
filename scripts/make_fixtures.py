@@ -39,6 +39,7 @@ def main():
     snap = demo.snapshot()
     demo.install_fake_docker()
     demo.install_fake_disk()
+    demo.install_fake_storage()
     (tmp / "snapshot.json").write_text(json.dumps(snap), encoding="utf-8")
     app = create_app(Config(scan_roots=[tmp], cache_path=tmp / "snapshot.json", claude_dir=tmp / "claude",
                             federation={"machine": "Studio Mac"},
@@ -55,6 +56,8 @@ def main():
             break
         time.sleep(0.1)
     write("disk.json", c.get("/api/disk").json())
+    write("storage.json", c.get("/api/storage").json())
+    write("storage_browse.json", c.get("/api/storage/browse").json())
     write("overview.json", c.get("/api/overview").json())
 
     # a second machine reporting in (Windows paths)

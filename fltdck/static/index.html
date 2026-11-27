@@ -184,6 +184,18 @@
   .cl-item:first-child { border-top: 0; }
   .cl-item .main { flex: 1; min-width: 200px; }
   .cl-item .sz { font-variant-numeric: tabular-nums; font-weight: 650; min-width: 70px; text-align: right; }
+  .st-crumbs { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; font-size: 14px; margin-bottom: 8px; }
+  .st-crumbs a { cursor: pointer; font-weight: 600; }
+  .st-crumbs span.sep { color: var(--muted); }
+  .st-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) 140px 80px 130px; gap: 10px; align-items: center; padding: 6px 4px; border-top: 1px solid var(--border); }
+  .st-row:first-child { border-top: 0; }
+  .st-row .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .st-row.dir .nm { cursor: pointer; font-weight: 600; }
+  .st-row.dir:hover { background: var(--hover, rgba(127,127,127,.07)); border-radius: 6px; }
+  .st-bar { height: 6px; background: rgba(127,127,127,.15); border-radius: 3px; overflow: hidden; }
+  .st-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+  .st-row .sz { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  @media (max-width: 640px) { .st-row { grid-template-columns: 22px minmax(0, 1fr) 70px 120px; } .st-row .st-bar { display: none; } }
   .cl-sub { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 650; margin: 14px 0 2px; }
   .btn.danger { color: var(--bad); }
   .ov-allclear { display: flex; gap: 12px; align-items: center; color: var(--good); font-weight: 600; padding: 6px 0; }
@@ -327,6 +339,7 @@
   <button data-view="github">GitHub<span class="count" id="n-github" hidden></span></button>
   <button data-view="docker">Docker<span class="count" id="n-docker" hidden></span></button>
   <button data-view="cleanup">Cleanup<span class="count" id="n-cleanup" hidden></span></button>
+  <button data-view="storage">Storage</button>
   <button data-view="machines">Machines<span class="count" id="n-machines" hidden></span></button>
   <button data-view="settings">Settings</button>
 </nav>
@@ -372,6 +385,7 @@
 <section class="view pane" id="view-github" hidden></section>
 <section class="view pane" id="view-docker" hidden></section>
 <section class="view pane" id="view-cleanup" hidden></section>
+<section class="view pane" id="view-storage" hidden></section>
 <section class="view pane" id="view-machines" hidden></section>
 <section class="view pane" id="view-settings" hidden></section>
 <div id="modal"></div>
@@ -787,13 +801,13 @@ function setCount(id, n, hot) {
 
 /* ---- navigation ---- */
 function showView(v) {
-  if (!["overview", "repos", "claude", "github", "docker", "cleanup", "machines", "settings"].includes(v)) v = "overview";
+  if (!["overview", "repos", "claude", "github", "docker", "cleanup", "storage", "machines", "settings"].includes(v)) v = "overview";
   V.view = v;
   document.querySelectorAll(".view").forEach((s) => s.hidden = s.id !== "view-" + v);
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.view === v));
   if (location.hash !== "#" + v) history.replaceState(null, "", "#" + v);
   clearInterval(V.timer);
-  const loaders = {overview: loadOverview, cleanup: loadCleanup, claude: loadClaude, github: loadGitHub, docker: loadDocker, machines: loadMachines, settings: loadSettings};
+  const loaders = {overview: loadOverview, cleanup: loadCleanup, storage: loadStorage, claude: loadClaude, github: loadGitHub, docker: loadDocker, machines: loadMachines, settings: loadSettings};
   if (loaders[v]) { loaders[v](); if (["claude", "docker", "overview"].includes(v)) V.timer = setInterval(v === "docker" ? () => loadDocker({background: true}) : loaders[v], v === "overview" ? 15000 : 10000); }
 }
 $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-view]"); if (b) showView(b.dataset.view); });
@@ -1721,6 +1735,83 @@ $("#view-cleanup").addEventListener("click", async (e) => {
   if (!confirm(what)) return;
   try { await post("/api/disk/clean", {key, action}); toast("Started"); } catch (err) { toast(err.message, 6000); }
   loadCleanup();
+});
+
+/* ---- Storage (home folder explorer) ---- */
+const ST = {path: null, timer: null, list: null, all: false};
+const stIcon = (e) => e.kind === "link" ? "↪" : e.package ? "📦" : e.kind === "dir" ? "📁" : "📄";
+async function loadStorage() {
+  const el = $("#view-storage");
+  if (!V.local) { el.innerHTML = `<div class="ov-card">${HOST_ONLY}<div class="muted" style="margin-top:6px">Storage shows your file names, so it's only on the computer itself.</div></div>`; return; }
+  const d = await api("/api/storage").catch((e) => ({error: e.message}));
+  if (V.view !== "storage") return;
+  if (d.error) { el.innerHTML = `<div class="ov-card muted">${esc(d.error)}</div>`; return; }
+  clearTimeout(ST.timer);
+  if (d.scanning || Object.keys(d.running || {}).length) ST.timer = setTimeout(() => V.view === "storage" && loadStorage(), 3000);
+  const k = d.disk;
+  const top = d.home ? d.top.map((t) => `<i style="width:${(t.size / k.total) * 100}%" title="${esc(t.name)}: ${gb(t.size)}"></i>`).join("") : "";
+  const head = `<div class="ov-card"><div class="row" style="align-items:flex-end">
+      <div style="flex:1;min-width:220px"><div style="font-size:26px;font-weight:700">${d.home ? gb(d.home) : "…"} <span style="font-size:15px;font-weight:500" class="muted">in your home folder</span></div>
+        <div class="muted">${d.top.slice(0, 5).map((t) => `${esc(t.name)} ${gb(t.size)}`).join(" · ") || "Measuring folder sizes (about a minute)…"}</div></div>
+      <div style="text-align:right"><div><b>${gb(k.free)}</b> free of ${gb(k.total)}</div>
+        <div class="muted" style="font-size:12px">${d.scanning ? '<span class="spin"></span>Scanning…' : d.scanned_at ? "Scanned " + ago(d.scanned_at) : ""}</div></div>
+      <button class="btn" id="st-rescan" ${d.scanning ? "disabled" : ""}>Rescan</button></div>
+    ${d.private.length ? `<div class="row" style="margin-top:10px;gap:8px;font-size:13px"><span class="muted">Not measured yet: ${d.private.map((p) => esc(p.name)).join(", ")}. macOS asks before fltdck reads them.</span>
+      ${d.private.map((p) => d.running[p.key] ? `<span class="muted"><span class="spin"></span>${esc(p.name)}…</span>` : `<button class="sm" data-st="measure" data-key="${esc(p.key)}">Measure ${esc(p.name)}</button>`).join("")}</div>` : ""}
+    ${d.slow?.length ? `<div class="muted" style="font-size:12.5px;margin-top:6px">Not measured (took too long, macOS may be asking for access): ${d.slow.map(esc).join(", ")}</div>` : ""}
+    <div class="muted" style="font-size:12.5px;margin-top:8px">Things go to the Trash, so you can put them back. Space is freed when you empty the Trash.</div></div>`;
+  const act = (i) => d.running[i.key] ? `<span class="muted"><span class="spin"></span>Working…</span>`
+    : (i.actions.includes("reveal") ? `<button class="btn" data-st="reveal" data-key="${esc(i.key)}">Show</button>` : "")
+      + (i.blocked ? `<span class="muted" style="font-size:12px;max-width:220px">${esc(i.blocked)}</span>`
+      : i.actions.includes("empty") ? `<button class="btn danger" data-st="empty" data-key="${esc(i.key)}" data-label="${esc(i.label)}" data-size="${i.size}">Empty Trash</button>`
+      : i.actions.includes("trash") ? `<button class="btn" data-st="trash" data-key="${esc(i.key)}" data-label="${esc(i.label)}" data-size="${i.size}">Move to Trash</button>` : "");
+  const row = (i) => `<div class="cl-item"><div class="main"><div class="t" style="font-weight:600;word-break:break-all">${esc(i.label)}</div>
+      <div class="muted" style="font-size:12.5px">${esc(i.detail)}</div></div><span class="sz">${gb(i.size)}</span><div class="row">${act(i)}</div></div>`;
+  const cards = d.finders.map((f) => {
+    const bulkN = f.items.filter((i) => i.bulk && !i.blocked).length;
+    const all = bulkN > 1 && !d.running["finder:" + f.id] ? `<button class="btn" data-st="trash" data-key="finder:${f.id}" data-label="all ${bulkN} items" data-size="${f.bulk}">Move all to Trash</button>`
+      : d.running["finder:" + f.id] ? `<span class="muted"><span class="spin"></span>Moving…</span>` : "";
+    const body = f.message ? `<div class="muted">${esc(f.message)}</div>${f.ask && !d.running["private:" + f.ask] ? `<button class="btn" style="margin-top:8px" data-st="measure" data-key="private:${esc(f.ask)}">Measure ${esc(f.ask)}</button>` : ""}` : !f.items.length ? `<div class="muted">${d.scanned_at ? "Nothing here." : "Scanning…"}</div>`
+      : `<div>${f.items.slice(0, 12).map(row).join("")}</div>${f.items.length > 12 ? `<div class="muted" style="font-size:12px">and ${f.items.length - 12} more</div>` : ""}`;
+    return `<div class="ov-card"><h3><span class="grow">${esc(f.title)}</span><span class="muted" style="font-weight:500;font-size:13px">${f.total ? gb(f.total) : ""}</span>${all}</h3>${body}</div>`;
+  }).join("");
+  const done = (d.results || []).length ? `<div class="ov-card"><h3>Recent</h3>${d.results.map((r) => `<div class="cl-item"><span class="dot ${r.ok ? "d-good" : "d-bad"}"></span>
+      <div class="main"><b>${esc(r.label)}</b><div class="${r.ok ? "muted" : "err"}" style="font-size:12.5px">${esc(r.ok ? r.message || "Done" : r.error)}</div></div>
+      <span class="muted">${r.ok && r.freed ? gb(r.freed) + " freed · " : ""}${ago(r.at)}</span></div>`).join("")}</div>` : "";
+  el.innerHTML = head + `<div class="ov-grid">${cards}</div><div class="ov-card" id="st-browse"><h3>Browse</h3><div class="muted">Loading…</div></div>` + done;
+  renderBrowse();
+}
+async function renderBrowse() {
+  const box = $("#st-browse");
+  if (!box) return;
+  const b = await api("/api/storage/browse" + (ST.path ? "?path=" + encodeURIComponent(ST.path) : "")).catch((e) => ({error: e.message}));
+  if (b.error) { if (ST.path) { ST.path = null; return renderBrowse(); } box.innerHTML = `<h3>Browse</h3><div class="muted">${esc(b.error)}</div>`; return; }
+  const max = Math.max(1, ...b.entries.map((e) => e.size));
+  const crumbs = b.crumbs.map((c, i) => i === b.crumbs.length - 1 ? `<b>${esc(c.name)}</b>` : `<a data-path="${esc(c.path)}">${esc(c.name)}</a><span class="sep">›</span>`).join("");
+  const rows = b.entries.slice(0, ST.all ? undefined : 25).map((e) => `<div class="st-row ${e.kind === "dir" && !e.private ? "dir" : ""}">
+      <span>${e.private ? "🔒" : stIcon(e)}</span><span class="nm" ${e.kind === "dir" && !e.private ? `data-path="${esc(e.path)}"` : ""} title="${esc(e.path)}">${esc(e.name)}${e.private === "app-data" ? ' <span class="muted" style="font-weight:400;font-size:12px">· other apps\' data, not scanned</span>' : ""}</span>
+      ${e.private === "ask" ? `<span style="grid-column:span 2;text-align:right"><button class="sm" data-st="measure" data-key="private:${esc(e.name)}">Measure</button></span>` : `<div class="st-bar"><i style="width:${(e.size / max) * 100}%"></i></div>
+      <span class="sz">${e.private ? "—" : e.kind === "dir" && !e.measured ? "…" : gb(e.size)}</span>`}
+      <span class="row" style="gap:6px;justify-content:flex-end"><button class="sm" data-st="reveal" data-key="path:${esc(e.path)}">Show</button>${e.blocked ? "" : `<button class="sm" data-st="trash" data-key="path:${esc(e.path)}" data-label="${esc(e.name)}" data-size="${e.size}">Trash</button>`}</span></div>`).join("");
+  const small = b.small.count ? `<div class="muted" style="font-size:12px;padding:6px 4px">${b.small.count} small file${b.small.count !== 1 ? "s" : ""} (${gb(b.small.size)}) not shown${b.hidden ? ` · ${b.hidden} more items` : ""}</div>` : "";
+  const more = b.entries.length > 25 && !ST.all ? `<button class="sm" id="st-all" style="margin-top:6px">Show all ${b.entries.length} items</button>` : "";
+  box.innerHTML = `<h3><span class="grow">Browse</span><span class="muted" style="font-weight:500;font-size:13px">${gb(b.size)}</span></h3>
+    <div class="st-crumbs">${crumbs}</div><div>${rows || `<div class="muted">Empty folder.</div>`}</div>${more}${small}`;
+}
+$("#view-storage").addEventListener("click", async (e) => {
+  if (e.target.id === "st-rescan") { await post("/api/storage/scan").catch((err) => toast(err.message, 5000)); return setTimeout(loadStorage, 300); }
+  const nav = e.target.closest("[data-path]");
+  if (e.target.id === "st-all") { ST.all = true; return renderBrowse(); }
+  if (nav) { ST.path = nav.dataset.path; ST.all = false; return renderBrowse(); }
+  const b = e.target.closest("[data-st]");
+  if (!b) return;
+  const {st: action, key, label: name} = b.dataset, size = +b.dataset.size;
+  if (action === "trash" && !confirm(`Move ${name} to the Trash? (${gb(size)}) You can put it back from the Trash until you empty it.`)) return;
+  if (action === "empty" && !confirm(`Empty the Trash? ${name} (${gb(size)}) will be deleted for good. This can't be undone.`)) return;
+  try { const r = await post("/api/storage/act", {key, action}); if (r.started && action !== "measure") toast(action === "empty" ? "Emptying the Trash…" : "Moving to the Trash…"); }
+  catch (err) { return toast(err.message, 6000); }
+  if (action === "measure") toast("Measuring… if macOS asks, click Allow.", 6000);
+  if (action !== "reveal") setTimeout(loadStorage, 600);
 });
 
 /* ---- boot ---- */

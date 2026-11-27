@@ -11,6 +11,7 @@ enum SidebarItem: Hashable {
     case pulls
     case docker
     case disk
+    case storage
     case machine(String)
     case owner(String)
 }
@@ -87,7 +88,7 @@ final class Store {
         let q = search.trimmingCharacters(in: .whitespaces).lowercased()
         return rows.filter { r in
             switch sidebar ?? .all {
-            case .all, .overview, .claude, .pulls, .usage, .cleanup, .machine, .docker, .disk: break
+            case .all, .overview, .claude, .pulls, .usage, .cleanup, .machine, .docker, .disk, .storage: break
             case .cloned: if r.bucket != .cloned { return false }
             case .notCloned: if r.bucket != .notCloned { return false }
             case .localOnly: if r.bucket != .localOnly { return false }
@@ -306,7 +307,7 @@ final class Store {
         case .pulls: return github.map { _ in reviewsWaiting + failingBuilds.count }
         case .usage, .cleanup: return nil
         case .overview: return overview?.attention.count
-        case .disk: return nil
+        case .disk, .storage: return nil
         case .docker: return docker?.available == true ? docker!.summary.running : nil
         case .machine(let n): return snapshot?.machines?.first { $0.name == n }?.repos
         }

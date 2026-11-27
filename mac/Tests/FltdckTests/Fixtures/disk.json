@@ -232,7 +232,7 @@
  "reclaimable": 33500000000,
  "results": [],
  "running": {},
- "scanned_at": "2026-11-26T04:49:42+00:00",
+ "scanned_at": "2026-11-27T05:49:01+00:00",
  "scanning": false,
  "thresholds": {
   "alert_reclaimable": 10000000000.0,

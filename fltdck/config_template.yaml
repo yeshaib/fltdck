@@ -56,6 +56,10 @@ disk:
   scan_hours: 6
   alert_reclaimable_gb: 10  # alert once when this much can be freed (0 = off)
   low_disk_gb: 20           # alert when free space drops below this (0 = off)
+  # Storage (home folder explorer): what its finders list.
+  stale_repo_days: 30       # build folders (node_modules, .venv…) in repos untouched this long
+  big_file_gb: 1            # biggest files: at least this size
+  old_download_days: 30     # installers and archives in Downloads older than this
 
 # Report this machine's repos to a primary fltdck (see README → Multiple machines).
 # federation:

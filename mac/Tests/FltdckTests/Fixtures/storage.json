@@ -1,0 +1,214 @@
+{
+ "disk": {
+  "free": 123000000000,
+  "total": 994000000000,
+  "used": 871000000000
+ },
+ "finders": [
+  {
+   "bulk": 2600000000,
+   "id": "junk",
+   "items": [
+    {
+     "actions": [
+      "trash"
+     ],
+     "blocked": null,
+     "bulk": true,
+     "detail": "Ignored by git \u00b7 repo untouched for 212 days \u00b7 comes back with npm install",
+     "key": "junk:/Users/demo/Development/prototype-2025/node_modules",
+     "label": "prototype-2025/node_modules",
+     "modified": null,
+     "path": "/Users/demo/Development/prototype-2025/node_modules",
+     "size": 1900000000
+    },
+    {
+     "actions": [
+      "trash"
+     ],
+     "blocked": null,
+     "bulk": true,
+     "detail": "Ignored by git \u00b7 repo untouched for 41 days \u00b7 comes back with uv sync / pip install",
+     "key": "junk:/Users/demo/Development/api/.venv",
+     "label": "api/.venv",
+     "modified": null,
+     "path": "/Users/demo/Development/api/.venv",
+     "size": 700000000
+    }
+   ],
+   "message": null,
+   "title": "Build folders in idle repos",
+   "total": 2600000000
+  },
+  {
+   "bulk": 0,
+   "id": "big",
+   "items": [
+    {
+     "actions": [
+      "trash",
+      "reveal"
+     ],
+     "blocked": null,
+     "bulk": false,
+     "detail": "~/VMs",
+     "key": "big:/Users/demo/VMs/Windows 11.utm",
+     "label": "Windows 11.utm",
+     "modified": null,
+     "path": "/Users/demo/VMs/Windows 11.utm",
+     "size": 21400000000
+    },
+    {
+     "actions": [
+      "trash",
+      "reveal"
+     ],
+     "blocked": "Part of an Ollama model: run `ollama list`, then `ollama rm <model>`.",
+     "bulk": false,
+     "detail": "~/.ollama/models",
+     "key": "big:/Users/demo/.ollama/models/blobs/sha256-1",
+     "label": "Ollama model data",
+     "modified": null,
+     "path": "/Users/demo/.ollama/models/blobs/sha256-1",
+     "size": 4700000000
+    },
+    {
+     "actions": [
+      "trash",
+      "reveal"
+     ],
+     "blocked": null,
+     "bulk": false,
+     "detail": "~",
+     "key": "big:/Users/demo/notes-export.zip",
+     "label": "notes-export.zip",
+     "modified": null,
+     "path": "/Users/demo/notes-export.zip",
+     "size": 1300000000
+    }
+   ],
+   "message": null,
+   "title": "Biggest files",
+   "total": 22700000000
+  },
+  {
+   "ask": "Downloads",
+   "bulk": 0,
+   "id": "downloads",
+   "items": [],
+   "message": "macOS asks before fltdck can look in Downloads. Click Measure, then Allow.",
+   "title": "Old downloads",
+   "total": 0
+  },
+  {
+   "bulk": 0,
+   "id": "trash",
+   "items": [
+    {
+     "actions": [
+      "empty"
+     ],
+     "blocked": null,
+     "bulk": false,
+     "detail": "Emptying the Trash deletes them for good.",
+     "key": "trash:empty",
+     "label": "38 items in the Trash",
+     "modified": null,
+     "path": "/Users/demo/.Trash",
+     "size": 3600000000
+    }
+   ],
+   "message": null,
+   "title": "Trash",
+   "total": 3600000000
+  },
+  {
+   "bulk": 0,
+   "id": "backups",
+   "items": [
+    {
+     "actions": [
+      "trash"
+     ],
+     "blocked": null,
+     "bulk": false,
+     "detail": "iPhone 15 \u00b7 backed up 402 days ago \u00b7 older backup",
+     "key": "backup:/Users/demo/Library/Application Support/MobileSync/Backup/0001",
+     "label": "Sam's iPhone",
+     "modified": null,
+     "path": "/Users/demo/Library/Application Support/MobileSync/Backup/0001",
+     "size": 11800000000
+    }
+   ],
+   "message": null,
+   "title": "iPhone & iPad backups",
+   "total": 11800000000
+  }
+ ],
+ "home": 144800000000,
+ "private": [
+  {
+   "key": "private:Desktop",
+   "name": "Desktop",
+   "path": "/Users/demo/Desktop"
+  },
+  {
+   "key": "private:Documents",
+   "name": "Documents",
+   "path": "/Users/demo/Documents"
+  },
+  {
+   "key": "private:Downloads",
+   "name": "Downloads",
+   "path": "/Users/demo/Downloads"
+  }
+ ],
+ "results": [],
+ "root": "/Users/demo",
+ "running": {},
+ "scanned_at": "2026-11-27T05:49:01+00:00",
+ "scanning": false,
+ "slow": [],
+ "top": [
+  {
+   "name": "Library",
+   "path": "/Users/demo/Library",
+   "size": 61000000000
+  },
+  {
+   "name": "Development",
+   "path": "/Users/demo/Development",
+   "size": 48000000000
+  },
+  {
+   "name": "VMs",
+   "path": "/Users/demo/VMs",
+   "size": 22000000000
+  },
+  {
+   "name": ".cache",
+   "path": "/Users/demo/.cache",
+   "size": 7400000000
+  },
+  {
+   "name": ".ollama",
+   "path": "/Users/demo/.ollama",
+   "size": 5100000000
+  },
+  {
+   "name": "notes-export.zip",
+   "path": "/Users/demo/notes-export.zip",
+   "size": 1300000000
+  },
+  {
+   "name": "Desktop",
+   "path": "/Users/demo/Desktop",
+   "size": 0
+  },
+  {
+   "name": "Documents",
+   "path": "/Users/demo/Documents",
+   "size": 0
+  }
+ ]
+}

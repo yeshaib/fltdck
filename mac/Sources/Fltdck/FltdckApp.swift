@@ -18,7 +18,7 @@ enum Main {
             let size = i + 3 < args.count ? CGSize(width: Double(args[i + 2]) ?? 1400, height: Double(args[i + 3]) ?? 1200)
                                           : CGSize(width: 1400, height: 1200)
             MainActor.assumeIsolated {
-                DockerRenderer.run(out: args[i + 1], size: size, dark: args.contains("dark"), overview: args.contains("overview"), disk: args.contains("disk"))
+                DockerRenderer.run(out: args[i + 1], size: size, dark: args.contains("dark"), overview: args.contains("overview"), disk: args.contains("disk"), storage: args.contains("storage"))
             }
             return
         }

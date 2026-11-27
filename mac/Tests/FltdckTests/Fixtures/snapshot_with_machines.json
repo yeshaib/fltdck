@@ -8,32 +8,28 @@
  },
  "server": {
   "app": "fltdck",
-  "commit": "e655d4c",
-  "commit_date": "2026-10-11T16:34:26-05:00",
+  "commit": "7c133f1",
+  "commit_date": "2026-11-25T22:52:48-06:00",
   "dirty": true,
-  "label": "0.1.9",
-  "started_at": "2026-11-26T04:49:42+00:00",
+  "label": "0.1.10",
+  "started_at": "2026-11-27T05:49:01+00:00",
   "update": {
    "checked_at": null,
    "status": "unknown"
   },
-  "version": "0.1.9"
+  "version": "0.1.10"
  },
  "snapshot": {
   "activity": {
    "active_days_30": 28,
    "days": [
     {
-     "date": "2026-08-27",
-     "n": 1
-    },
-    {
      "date": "2026-08-28",
      "n": 1
     },
     {
      "date": "2026-08-29",
-     "n": 6
+     "n": 1
     },
     {
      "date": "2026-08-30",
@@ -41,59 +37,59 @@
     },
     {
      "date": "2026-08-31",
-     "n": 8
-    },
-    {
-     "date": "2026-09-01",
-     "n": 8
-    },
-    {
-     "date": "2026-09-02",
-     "n": 3
-    },
-    {
-     "date": "2026-09-03",
-     "n": 2
-    },
-    {
-     "date": "2026-09-04",
-     "n": 3
-    },
-    {
-     "date": "2026-09-05",
-     "n": 9
-    },
-    {
-     "date": "2026-09-06",
-     "n": 7
-    },
-    {
-     "date": "2026-09-07",
-     "n": 4
-    },
-    {
-     "date": "2026-09-08",
-     "n": 10
-    },
-    {
-     "date": "2026-09-09",
-     "n": 7
-    },
-    {
-     "date": "2026-09-10",
-     "n": 1
-    },
-    {
-     "date": "2026-09-11",
-     "n": 1
-    },
-    {
-     "date": "2026-09-12",
      "n": 6
     },
     {
-     "date": "2026-09-13",
+     "date": "2026-09-01",
+     "n": 7
+    },
+    {
+     "date": "2026-09-02",
+     "n": 7
+    },
+    {
+     "date": "2026-09-03",
      "n": 5
+    },
+    {
+     "date": "2026-09-04",
+     "n": 2
+    },
+    {
+     "date": "2026-09-05",
+     "n": 3
+    },
+    {
+     "date": "2026-09-06",
+     "n": 9
+    },
+    {
+     "date": "2026-09-07",
+     "n": 7
+    },
+    {
+     "date": "2026-09-08",
+     "n": 3
+    },
+    {
+     "date": "2026-09-09",
+     "n": 11
+    },
+    {
+     "date": "2026-09-10",
+     "n": 6
+    },
+    {
+     "date": "2026-09-11",
+     "n": 2
+    },
+    {
+     "date": "2026-09-12",
+     "n": 0
+    },
+    {
+     "date": "2026-09-13",
+     "n": 6
     },
     {
      "date": "2026-09-14",
@@ -101,63 +97,63 @@
     },
     {
      "date": "2026-09-15",
-     "n": 9
+     "n": 4
     },
     {
      "date": "2026-09-16",
-     "n": 3
+     "n": 10
     },
     {
      "date": "2026-09-17",
-     "n": 0
+     "n": 4
     },
     {
      "date": "2026-09-18",
-     "n": 2
-    },
-    {
-     "date": "2026-09-19",
-     "n": 8
-    },
-    {
-     "date": "2026-09-20",
-     "n": 9
-    },
-    {
-     "date": "2026-09-21",
-     "n": 4
-    },
-    {
-     "date": "2026-09-22",
-     "n": 11
-    },
-    {
-     "date": "2026-09-23",
-     "n": 6
-    },
-    {
-     "date": "2026-09-24",
      "n": 0
     },
     {
-     "date": "2026-09-25",
-     "n": 6
+     "date": "2026-09-19",
+     "n": 2
     },
     {
-     "date": "2026-09-26",
-     "n": 8
+     "date": "2026-09-20",
+     "n": 7
     },
     {
-     "date": "2026-09-27",
-     "n": 4
-    },
-    {
-     "date": "2026-09-28",
+     "date": "2026-09-21",
      "n": 9
     },
     {
+     "date": "2026-09-22",
+     "n": 4
+    },
+    {
+     "date": "2026-09-23",
+     "n": 12
+    },
+    {
+     "date": "2026-09-24",
+     "n": 6
+    },
+    {
+     "date": "2026-09-25",
+     "n": 0
+    },
+    {
+     "date": "2026-09-26",
+     "n": 6
+    },
+    {
+     "date": "2026-09-27",
+     "n": 6
+    },
+    {
+     "date": "2026-09-28",
+     "n": 5
+    },
+    {
      "date": "2026-09-29",
-     "n": 8
+     "n": 9
     },
     {
      "date": "2026-09-30",
@@ -165,23 +161,23 @@
     },
     {
      "date": "2026-10-01",
-     "n": 1
+     "n": 9
     },
     {
      "date": "2026-10-02",
-     "n": 4
+     "n": 0
     },
     {
      "date": "2026-10-03",
-     "n": 8
+     "n": 5
     },
     {
      "date": "2026-10-04",
-     "n": 3
+     "n": 7
     },
     {
      "date": "2026-10-05",
-     "n": 6
+     "n": 4
     },
     {
      "date": "2026-10-06",
@@ -189,139 +185,139 @@
     },
     {
      "date": "2026-10-07",
-     "n": 10
+     "n": 5
     },
     {
      "date": "2026-10-08",
-     "n": 2
-    },
-    {
-     "date": "2026-10-09",
-     "n": 5
-    },
-    {
-     "date": "2026-10-10",
      "n": 9
     },
     {
+     "date": "2026-10-09",
+     "n": 4
+    },
+    {
+     "date": "2026-10-10",
+     "n": 4
+    },
+    {
      "date": "2026-10-11",
-     "n": 6
+     "n": 8
     },
     {
      "date": "2026-10-12",
-     "n": 7
+     "n": 6
     },
     {
      "date": "2026-10-13",
-     "n": 5
+     "n": 8
     },
     {
      "date": "2026-10-14",
-     "n": 4
+     "n": 6
     },
     {
      "date": "2026-10-15",
-     "n": 2
+     "n": 3
     },
     {
      "date": "2026-10-16",
-     "n": 2
+     "n": 3
     },
     {
      "date": "2026-10-17",
-     "n": 12
+     "n": 2
     },
     {
      "date": "2026-10-18",
-     "n": 8
+     "n": 11
     },
     {
      "date": "2026-10-19",
-     "n": 5
+     "n": 9
     },
     {
      "date": "2026-10-20",
-     "n": 7
+     "n": 3
     },
     {
      "date": "2026-10-21",
-     "n": 7
-    },
-    {
-     "date": "2026-10-22",
-     "n": 5
-    },
-    {
-     "date": "2026-10-23",
-     "n": 2
-    },
-    {
-     "date": "2026-10-24",
-     "n": 10
-    },
-    {
-     "date": "2026-10-25",
-     "n": 5
-    },
-    {
-     "date": "2026-10-26",
-     "n": 2
-    },
-    {
-     "date": "2026-10-27",
-     "n": 4
-    },
-    {
-     "date": "2026-10-28",
-     "n": 10
-    },
-    {
-     "date": "2026-10-29",
-     "n": 7
-    },
-    {
-     "date": "2026-10-30",
-     "n": 3
-    },
-    {
-     "date": "2026-10-31",
-     "n": 7
-    },
-    {
-     "date": "2026-11-01",
-     "n": 6
-    },
-    {
-     "date": "2026-11-02",
-     "n": 3
-    },
-    {
-     "date": "2026-11-03",
-     "n": 5
-    },
-    {
-     "date": "2026-11-04",
-     "n": 6
-    },
-    {
-     "date": "2026-11-05",
-     "n": 2
-    },
-    {
-     "date": "2026-11-06",
-     "n": 3
-    },
-    {
-     "date": "2026-11-07",
      "n": 8
     },
     {
-     "date": "2026-11-08",
+     "date": "2026-10-22",
+     "n": 6
+    },
+    {
+     "date": "2026-10-23",
+     "n": 6
+    },
+    {
+     "date": "2026-10-24",
+     "n": 3
+    },
+    {
+     "date": "2026-10-25",
+     "n": 9
+    },
+    {
+     "date": "2026-10-26",
+     "n": 6
+    },
+    {
+     "date": "2026-10-27",
+     "n": 2
+    },
+    {
+     "date": "2026-10-28",
+     "n": 4
+    },
+    {
+     "date": "2026-10-29",
+     "n": 8
+    },
+    {
+     "date": "2026-10-30",
+     "n": 9
+    },
+    {
+     "date": "2026-10-31",
+     "n": 2
+    },
+    {
+     "date": "2026-11-01",
+     "n": 8
+    },
+    {
+     "date": "2026-11-02",
+     "n": 6
+    },
+    {
+     "date": "2026-11-03",
+     "n": 3
+    },
+    {
+     "date": "2026-11-04",
      "n": 5
     },
     {
-     "date": "2026-11-09",
+     "date": "2026-11-05",
+     "n": 6
+    },
+    {
+     "date": "2026-11-06",
+     "n": 2
+    },
+    {
+     "date": "2026-11-07",
      "n": 3
+    },
+    {
+     "date": "2026-11-08",
+     "n": 8
+    },
+    {
+     "date": "2026-11-09",
+     "n": 5
     },
     {
      "date": "2026-11-10",
@@ -329,11 +325,11 @@
     },
     {
      "date": "2026-11-11",
-     "n": 5
+     "n": 3
     },
     {
      "date": "2026-11-12",
-     "n": 0
+     "n": 5
     },
     {
      "date": "2026-11-13",
@@ -341,7 +337,7 @@
     },
     {
      "date": "2026-11-14",
-     "n": 6
+     "n": 0
     },
     {
      "date": "2026-11-15",
@@ -349,35 +345,35 @@
     },
     {
      "date": "2026-11-16",
-     "n": 5
+     "n": 6
     },
     {
      "date": "2026-11-17",
-     "n": 12
-    },
-    {
-     "date": "2026-11-18",
-     "n": 10
-    },
-    {
-     "date": "2026-11-19",
-     "n": 4
-    },
-    {
-     "date": "2026-11-20",
-     "n": 1
-    },
-    {
-     "date": "2026-11-21",
-     "n": 7
-    },
-    {
-     "date": "2026-11-22",
      "n": 5
     },
     {
+     "date": "2026-11-18",
+     "n": 12
+    },
+    {
+     "date": "2026-11-19",
+     "n": 10
+    },
+    {
+     "date": "2026-11-20",
+     "n": 4
+    },
+    {
+     "date": "2026-11-21",
+     "n": 1
+    },
+    {
+     "date": "2026-11-22",
+     "n": 7
+    },
+    {
      "date": "2026-11-23",
-     "n": 6
+     "n": 5
     },
     {
      "date": "2026-11-24",
@@ -385,6 +381,10 @@
     },
     {
      "date": "2026-11-25",
+     "n": 6
+    },
+    {
+     "date": "2026-11-26",
      "n": 3
     }
    ],
@@ -396,37 +396,37 @@
      "d30": 53,
      "d7": 8,
      "key": "acme/api",
-     "last_day": "2026-11-25"
+     "last_day": "2026-11-26"
     },
     {
      "d30": 39,
      "d7": 10,
      "key": "acme/web",
-     "last_day": "2026-11-23"
+     "last_day": "2026-11-24"
     },
     {
      "d30": 22,
      "d7": 4,
      "key": "acme/mobile",
-     "last_day": "2026-11-23"
+     "last_day": "2026-11-24"
     },
     {
      "d30": 16,
      "d7": 5,
      "key": "acme/infra",
-     "last_day": "2026-11-25"
+     "last_day": "2026-11-26"
     },
     {
      "d30": 12,
      "d7": 4,
      "key": "acme/ml-experiments",
-     "last_day": "2026-11-24"
+     "last_day": "2026-11-25"
     },
     {
      "d30": 9,
      "d7": 1,
      "key": "acme/design-system",
-     "last_day": "2026-11-20"
+     "last_day": "2026-11-21"
     }
    ],
    "sources": {
@@ -438,10 +438,10 @@
    "week": 32
   },
   "clone_root": "/Users/alex/code",
-  "generated_at": "2026-11-26T04:47:42+00:00",
+  "generated_at": "2026-11-27T05:47:01+00:00",
   "github_error": null,
   "github_meta": {
-   "fetched_at": "2026-11-26T04:49:42+00:00",
+   "fetched_at": "2026-11-27T05:49:01+00:00",
    "login": "alex",
    "orgs": [
     "acme"
@@ -452,9 +452,9 @@
   "machine": "Studio Mac",
   "machines": [
    {
-    "added_at": "2026-11-26T04:49:42+00:00",
+    "added_at": "2026-11-27T05:49:01+00:00",
     "dirty": 2,
-    "last_seen": "2026-11-26T04:49:42+00:00",
+    "last_seen": "2026-11-27T05:49:01+00:00",
     "name": "Windows PC",
     "platform": "win32",
     "repos": 6,
@@ -479,7 +479,7 @@
        "acme/api"
       ],
       "head": "3f9c2e1a7b",
-      "last_commit_date": "2026-11-26T02:25:42+00:00",
+      "last_commit_date": "2026-11-27T03:25:01+00:00",
       "last_commit_msg": "Add rate limiting to /v2/orders",
       "modified": 3,
       "name": "api",
@@ -503,11 +503,11 @@
       "detached": false,
       "dirty": 4,
       "head": "3f9c2e1a7b",
-      "last_commit_date": "2026-11-26T02:25:42+00:00",
+      "last_commit_date": "2026-11-27T03:25:01+00:00",
       "machine": "Windows PC",
       "modified": 3,
       "path": "C:\\Users\\alex\\code\\api",
-      "seen_at": "2026-11-26T04:49:42+00:00",
+      "seen_at": "2026-11-27T05:49:01+00:00",
       "stale": false,
       "untracked": 1,
       "upstream": "origin/main",
@@ -522,9 +522,9 @@
      "isFork": false,
      "isPrivate": true,
      "nameWithOwner": "acme/api",
-     "pushedAt": "2026-11-26T00:01:42+00:00",
+     "pushedAt": "2026-11-27T01:01:01+00:00",
      "sshUrl": "git@github.com:acme/api.git",
-     "updatedAt": "2026-11-26T00:01:42+00:00",
+     "updatedAt": "2026-11-27T01:01:01+00:00",
      "url": "https://github.com/acme/api"
     },
     "key": "acme/api",
@@ -547,7 +547,7 @@
        "acme/design-system"
       ],
       "head": "3f9c2e1a7b",
-      "last_commit_date": "2026-11-14T04:49:42+00:00",
+      "last_commit_date": "2026-11-15T05:49:01+00:00",
       "last_commit_msg": "Button: focus ring",
       "modified": 0,
       "name": "design-system",
@@ -571,11 +571,11 @@
       "detached": false,
       "dirty": 0,
       "head": "3f9c2e1a7b",
-      "last_commit_date": "2026-11-14T04:49:42+00:00",
+      "last_commit_date": "2026-11-15T05:49:01+00:00",
       "machine": "Windows PC",
       "modified": 0,
       "path": "C:\\Users\\alex\\code\\design-system",
-      "seen_at": "2026-11-26T04:49:42+00:00",
+      "seen_at": "2026-11-27T05:49:01+00:00",
       "stale": false,
       "untracked": 0,
       "upstream": "origin/main",
@@ -590,9 +590,9 @@
      "isFork": false,
      "isPrivate": false,
      "nameWithOwner": "acme/design-system",
-     "pushedAt": "2026-11-14T04:49:42+00:00",
+     "pushedAt": "2026-11-15T05:49:01+00:00",
      "sshUrl": "git@github.com:acme/design-system.git",
-     "updatedAt": "2026-11-14T04:49:42+00:00",
+     "updatedAt": "2026-11-15T05:49:01+00:00",
      "url": "https://github.com/acme/design-system"
     },
     "key": "acme/design-system",
@@ -611,9 +611,9 @@
      "isFork": false,
      "isPrivate": false,
      "nameWithOwner": "acme/docs",
-     "pushedAt": "2026-10-27T04:49:42+00:00",
+     "pushedAt": "2026-10-28T05:49:01+00:00",
      "sshUrl": "git@github.com:acme/docs.git",
-     "updatedAt": "2026-10-27T04:49:42+00:00",
+     "updatedAt": "2026-10-28T05:49:01+00:00",
      "url": "https://github.com/acme/docs"
     },
     "key": "acme/docs",
@@ -632,9 +632,9 @@
      "isFork": true,
      "isPrivate": false,
      "nameWithOwner": "acme/fastapi",
-     "pushedAt": "2026-05-10T04:49:42+00:00",
+     "pushedAt": "2026-05-11T05:49:01+00:00",
      "sshUrl": "git@github.com:acme/fastapi.git",
-     "updatedAt": "2026-05-10T04:49:42+00:00",
+     "updatedAt": "2026-05-11T05:49:01+00:00",
      "url": "https://github.com/acme/fastapi"
     },
     "key": "acme/fastapi",
@@ -657,7 +657,7 @@
        "acme/infra"
       ],
       "head": "3f9c2e1a7b",
-      "last_commit_date": "2026-11-17T04:49:42+00:00",
+      "last_commit_date": "2026-11-18T05:49:01+00:00",
       "last_commit_msg": "Move workers to k8s",
       "modified": 0,
       "name": "infra",
@@ -681,11 +681,11 @@
       "detached": false,
       "dirty": 0,
       "head": "3f9c2e1a7b",
-      "last_commit_date": "2026-11-17T04:49:42+00:00",
+      "last_commit_date": "2026-11-18T05:49:01+00:00",
       "machine": "Windows PC",
       "modified": 0,
       "path": "C:\\Users\\alex\\code\\infra",
-      "seen_at": "2026-11-26T04:49:42+00:00",
+      "seen_at": "2026-11-27T05:49:01+00:00",
       "stale": false,
       "untracked": 0,
       "upstream": "origin/feature/k8s-migration",
@@ -700,9 +700,9 @@
      "isFork": false,
      "isPrivate": true,
      "nameWithOwner": "acme/infra",
-     "pushedAt": "2026-11-17T04:49:42+00:00",
+     "pushedAt": "2026-11-18T05:49:01+00:00",
      "sshUrl": "git@github.com:acme/infra.git",
-     "updatedAt": "2026-11-17T04:49:42+00:00",
+     "updatedAt": "2026-11-18T05:49:01+00:00",
      "url": "https://github.com/acme/infra"
     },
     "key": "acme/infra",
@@ -721,9 +721,9 @@
      "isFork": false,
      "isPrivate": true,
      "nameWithOwner": "acme/legacy-portal",
-     "pushedAt": "2025-10-22T04:49:42+00:00",
+     "pushedAt": "2025-10-23T05:49:01+00:00",
      "sshUrl": "git@github.com:acme/legacy-portal.git",
-     "updatedAt": "2025-10-22T04:49:42+00:00",
+     "updatedAt": "2025-10-23T05:49:01+00:00",
      "url": "https://github.com/acme/legacy-portal"
     },
     "key": "acme/legacy-portal",
@@ -742,9 +742,9 @@
      "isFork": false,
      "isPrivate": true,
      "nameWithOwner": "acme/ml-experiments",
-     "pushedAt": "2026-11-21T04:49:42+00:00",
+     "pushedAt": "2026-11-22T05:49:01+00:00",
      "sshUrl": "git@github.com:acme/ml-experiments.git",
-     "updatedAt": "2026-11-21T04:49:42+00:00",
+     "updatedAt": "2026-11-22T05:49:01+00:00",
      "url": "https://github.com/acme/ml-experiments"
     },
     "key": "acme/ml-experiments",
@@ -767,7 +767,7 @@
        "acme/mobile"
       ],
       "head": "3f9c2e1a7b",
-      "last_commit_date": "2026-11-20T04:49:42+00:00",
+      "last_commit_date": "2026-11-21T05:49:01+00:00",
       "last_commit_msg": "Bump build number",
       "modified": 0,
       "name": "mobile",
@@ -791,11 +791,11 @@
       "detached": false,
       "dirty": 0,
       "head": "3f9c2e1a7b",
-      "last_commit_date": "2026-11-20T04:49:42+00:00",
+      "last_commit_date": "2026-11-21T05:49:01+00:00",
       "machine": "Windows PC",
       "modified": 0,
       "path": "C:\\Users\\alex\\code\\mobile",
-      "seen_at": "2026-11-26T04:49:42+00:00",
+      "seen_at": "2026-11-27T05:49:01+00:00",
       "stale": false,
       "untracked": 0,
       "upstream": "origin/main",
@@ -810,9 +810,9 @@
      "isFork": false,
      "isPrivate": true,
      "nameWithOwner": "acme/mobile",
-     "pushedAt": "2026-11-23T04:49:42+00:00",
+     "pushedAt": "2026-11-24T05:49:01+00:00",
      "sshUrl": "git@github.com:acme/mobile.git",
-     "updatedAt": "2026-11-23T04:49:42+00:00",
+     "updatedAt": "2026-11-24T05:49:01+00:00",
      "url": "https://github.com/acme/mobile"
     },
     "key": "acme/mobile",
@@ -835,7 +835,7 @@
        "acme/web"
       ],
       "head": "3f9c2e1a7b",
-      "last_commit_date": "2026-11-25T16:49:42+00:00",
+      "last_commit_date": "2026-11-26T17:49:01+00:00",
       "last_commit_msg": "Checkout: show saved cards",
       "modified": 0,
       "name": "web",
@@ -859,11 +859,11 @@
       "detached": false,
       "dirty": 0,
       "head": "3f9c2e1a7b",
-      "last_commit_date": "2026-11-25T16:49:42+00:00",
+      "last_commit_date": "2026-11-26T17:49:01+00:00",
       "machine": "Windows PC",
       "modified": 0,
       "path": "C:\\Users\\alex\\code\\web",
-      "seen_at": "2026-11-26T04:49:42+00:00",
+      "seen_at": "2026-11-27T05:49:01+00:00",
       "stale": false,
       "untracked": 0,
       "upstream": "origin/main",
@@ -878,9 +878,9 @@
      "isFork": false,
      "isPrivate": true,
      "nameWithOwner": "acme/web",
-     "pushedAt": "2026-11-25T04:49:42+00:00",
+     "pushedAt": "2026-11-26T05:49:01+00:00",
      "sshUrl": "git@github.com:acme/web.git",
-     "updatedAt": "2026-11-25T04:49:42+00:00",
+     "updatedAt": "2026-11-26T05:49:01+00:00",
      "url": "https://github.com/acme/web"
     },
     "key": "acme/web",
@@ -901,7 +901,7 @@
       "error": null,
       "github_keys": [],
       "head": "3f9c2e1a7b",
-      "last_commit_date": "2026-11-06T04:49:42+00:00",
+      "last_commit_date": "2026-11-07T05:49:01+00:00",
       "last_commit_msg": "Spike: offline sync",
       "modified": 0,
       "name": "prototype",

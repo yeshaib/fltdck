@@ -36,6 +36,10 @@ with a menu bar item and an ambient display mode for a spare screen.
   iOS simulators and Xcode, Android emulators and Gradle, and package caches (uv, npm, pip, Homebrew) take, and
   what can go. Rebuildable caches clean in one click; simulators, emulators and volumes are picked one by one.
   Nothing is removed automatically; you get an alert when a lot can be freed or the disk is nearly full.
+- **Storage:** what fills your home folder, folder by folder, plus finders for build folders git ignores in
+  idle repos (node_modules, .venv, dist…), the biggest files, old installers in Downloads, the Trash and old
+  iPhone backups. Things go to the Trash (Put Back works); only on the computer itself. On macOS, Desktop,
+  Documents, Downloads, Music, Pictures and Movies are measured only after you click Measure (macOS asks once).
 - **Several machines:** each runs its own fltdck; a primary shows every machine's repos (view only).
 
 The macOS ambient display, made for a small second screen:
@@ -86,7 +90,7 @@ The config is created on first run with the code folders found on your machine (
 | `server.token` | none | Required for network access; open `http://host:3583/?token=…` once |
 | `claude.enabled` | `true` | Read Claude Code session metadata from `~/.claude` |
 | `integrations.*` | | Background rescans, GitHub polling, digest time, webhooks |
-| `disk.*` | | Background scan interval and the alert thresholds for Disk & Cleanup |
+| `disk.*` | | Background scan interval and the alert thresholds for Disk & Cleanup; Storage finder limits |
 | `docker.*` | on | Container list and alerts; `remote_actions: true` allows start/stop with the token |
 | `federation.*` | | Report this machine's repos to a primary (see below) |
 

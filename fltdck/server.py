@@ -19,7 +19,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel
 
-from . import backup, claude, diskclean, docker, tailscale, version, osplatform as platform, claude_cli, cleanup, events, github, github_activity, insights
+from . import backup, claude, diskclean, docker, storage, tailscale, version, osplatform as platform, claude_cli, cleanup, events, github, github_activity, insights
 from .telegram import TelegramError, TelegramService
 from .usage import UsageIndex
 from .remote_hosts import HostManager
@@ -79,6 +79,11 @@ class State:
 
         threading.Thread(target=run, daemon=True, name=f"fltdck-{kind}").start()
         return True
+
+
+class StorageActReq(BaseModel):
+    key: str
+    action: str
 
 
 class DiskCleanReq(BaseModel):
@@ -197,6 +202,9 @@ def create_app(cfg: Config | None = None) -> FastAPI:
     dk_enabled = bool(dk_cfg.get("enabled", True))
     disk = diskclean.DiskCleanup(cfg.disk, cfg.cache_path.parent / "disk_alerts.json",
                                  emit=lambda t, title, text, data: engine.emit(t, title, text, data))
+    store = storage.Storage(cfg.disk, repos=lambda: [c for c in (state.snapshot or {}).get("local_repos", [])
+                                                     if not c.get("worktree")],
+                            state_path=cfg.cache_path.parent / "storage.json")
     watch = github_activity.WatchList(cfg.cache_path.parent / "watched_repos.json")
     gh_state: dict = {"activity": None, "error": None}
 
@@ -578,6 +586,40 @@ def create_app(cfg: Config | None = None) -> FastAPI:
         except KeyError:
             raise HTTPException(404, "That item isn't there anymore. Rescan and try again.")
         except diskclean.CleanupError as e:
+            raise HTTPException(409, str(e))
+
+    @app.get("/api/storage")
+    def storage_overview(request: Request):
+        """Storage explorer: file names of the home folder, so only on this computer."""
+        local_only(request)
+        o = store.overview()
+        if o["scanned_at"] is None and not o["scanning"]:
+            threading.Thread(target=store.scan, daemon=True, name="fltdck-storage-scan").start()
+            o["scanning"] = True
+        return o
+
+    @app.get("/api/storage/browse")
+    def storage_browse(request: Request, path: str | None = None):
+        local_only(request)
+        try:
+            return store.browse(path)
+        except storage.StorageError as e:
+            raise HTTPException(400, str(e))
+
+    @app.post("/api/storage/scan")
+    def storage_rescan(request: Request):
+        local_only(request)
+        threading.Thread(target=store.scan, daemon=True, name="fltdck-storage-scan").start()
+        return {"started": True}
+
+    @app.post("/api/storage/act")
+    def storage_act(req: StorageActReq, request: Request):
+        local_only(request)
+        try:
+            return store.act(req.key, req.action)
+        except KeyError:
+            raise HTTPException(404, "That item isn't there anymore. Rescan and try again.")
+        except storage.StorageError as e:
             raise HTTPException(409, str(e))
 
     @app.get("/api/phone")

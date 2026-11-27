@@ -110,6 +110,7 @@ def run(port: int = 8799) -> None:
     (tmp / "snapshot.json").write_text(json.dumps(snapshot()), encoding="utf-8")
     install_fake_docker()
     install_fake_disk()
+    install_fake_storage()
     cfg = Config(scan_roots=[tmp], cache_path=tmp / "snapshot.json", host="127.0.0.1", port=port,
                  claude_enabled=False, integrations={"scan_every_minutes": 0, "digest_time": None},
                  federation={"machine": "Studio Mac"})  # fictional: never show the real hostname
@@ -249,3 +250,89 @@ def install_fake_disk() -> None:
     dc.DiskCleanup.scan_area = lambda self, area: json.loads(json.dumps(areas[area]))
     dc.DiskCleanup.disk = lambda self: {"total": int(994 * G), "used": int(871 * G), "free": int(123 * G)}
     dc.DiskCleanup._do = lambda self, area, item, action: self.running.pop(item["key"], None)   # demo: nothing happens
+
+
+def install_fake_storage() -> None:
+    """Make Storage show a fictional home folder instead of scanning this computer."""
+    from . import storage as st
+    G, M = st.GB, st.MB
+    root = "/Users/demo"
+    tree = {root: [("Library", 61 * G, "dir"), ("Development", 48 * G, "dir"), (".cache", 7.4 * G, "dir"),
+                   (".ollama", 5.1 * G, "dir"), ("VMs", 22 * G, "dir"), ("Desktop", 0, "ask"), ("Documents", 0, "ask"),
+                   ("Downloads", 0, "ask"), ("notes-export.zip", 1.3 * G, "file")],
+            f"{root}/Development": [("storefront", 18.2 * G, "dir"), ("mobile-app", 12.6 * G, "dir"),
+                                    ("api", 9.9 * G, "dir"), ("design-system", 4.1 * G, "dir"),
+                                    ("prototype-2025", 3.2 * G, "dir")],
+            f"{root}/VMs": [("Windows 11.utm", 21.4 * G, "dir"), ("readme.txt", 0.6 * M, "file")]}
+
+    def item(key, path, label, size, detail, **k):
+        return st._item(key, st.Path(path), label, int(size), detail, **k)
+
+    finders = {
+        "junk": {"id": "junk", "title": st.TITLES["junk"], "message": None, "items": [
+            item(f"junk:{root}/Development/prototype-2025/node_modules", f"{root}/Development/prototype-2025/node_modules",
+                 "prototype-2025/node_modules", 1.9 * G, "Ignored by git · repo untouched for 212 days · comes back with npm install", bulk=True),
+            item(f"junk:{root}/Development/api/.venv", f"{root}/Development/api/.venv", "api/.venv", 0.7 * G,
+                 "Ignored by git · repo untouched for 41 days · comes back with uv sync / pip install", bulk=True)]},
+        "big": {"id": "big", "title": st.TITLES["big"], "message": None, "items": [
+            item(f"big:{root}/VMs/Windows 11.utm", f"{root}/VMs/Windows 11.utm", "Windows 11.utm", 21.4 * G, "~/VMs",
+                 actions=["trash", "reveal"]),
+            item(f"big:{root}/.ollama/models/blobs/sha256-1", f"{root}/.ollama/models/blobs/sha256-1", "Ollama model data", 4.7 * G,
+                 "~/.ollama/models", actions=["trash", "reveal"],
+                 blocked="Part of an Ollama model: run `ollama list`, then `ollama rm <model>`."),
+            item(f"big:{root}/notes-export.zip", f"{root}/notes-export.zip", "notes-export.zip", 1.3 * G, "~",
+                 actions=["trash", "reveal"])]},
+        "downloads": {"id": "downloads", "title": st.TITLES["downloads"], "items": [], "ask": "Downloads",
+                      "message": "macOS asks before fltdck can look in Downloads. Click Measure, then Allow."},
+        "trash": {"id": "trash", "title": st.TITLES["trash"], "message": None, "items": [
+            item("trash:empty", f"{root}/.Trash", "38 items in the Trash", 3.6 * G, "Emptying the Trash deletes them for good.",
+                 actions=["empty"])]},
+        "backups": {"id": "backups", "title": st.TITLES["backups"], "message": None, "items": [
+            item(f"backup:{root}/Library/Application Support/MobileSync/Backup/0001", f"{root}/Library/Application Support/MobileSync/Backup/0001",
+                 "Sam's iPhone", 11.8 * G, "iPhone 15 · backed up 402 days ago · older backup")]},
+    }
+
+    def scan(self):
+        self.root = st.Path(root)
+        self.sizes = {root: int(sum(n for _, n, _ in tree[root]))}
+        for parent, kids in tree.items():
+            for name, n, _kind in kids:
+                self.sizes[f"{parent}/{name}"] = int(n)
+        self.finders = json.loads(json.dumps(finders))
+        self.scanned_at = st._now()
+        self.slow = []
+
+    def browse(self, path):
+        p = path or root
+        if p not in tree:
+            raise st.StorageError("Demo: only a few folders have contents.")
+        crumbs, q = [], st.Path(p)
+        while True:
+            crumbs.insert(0, {"name": "Home" if str(q) == root else q.name, "path": str(q)})
+            if str(q) == root:
+                break
+            q = q.parent
+        entries = [{"name": n, "path": f"{p}/{n}", "kind": "dir" if k != "file" else "file", "size": int(sz),
+                    "modified": None, "measured": True, "package": n.endswith(".utm"),
+                    "private": "ask" if k == "ask" else None,
+                    "blocked": st.trash_block(st.Path(f"{p}/{n}"), st.Path(root)) if k != "dir" or p != root
+                    else "A main folder of your home folder: open it and pick what's inside."}
+                   for n, sz, k in tree[p]]
+        return {"path": p, "size": self.sizes.get(p, 0), "crumbs": crumbs, "entries": entries, "hidden": 0,
+                "small": {"count": 4, "size": 120_000}, "scanned_at": self.scanned_at, "scanning": False}
+
+    st.Storage.scan = scan
+    st.Storage.browse = browse
+    st.Storage.act = lambda self, key, action: {"started": True, "key": key, "action": action}   # demo: nothing happens
+    st.Storage.private_skip = lambda self: set()
+    _orig = st.Storage.overview
+
+    def overview(self):
+        if self.scanned_at is None:
+            self.scan()
+        o = _orig(self)
+        o["private"] = [{"name": n, "path": f"{root}/{n}", "key": f"private:{n}"} for n in ("Desktop", "Documents", "Downloads")]
+        return o
+
+    st.Storage.overview = overview
+    st.Storage.disk = lambda self: {"total": int(994 * G), "used": int(871 * G), "free": int(123 * G)}

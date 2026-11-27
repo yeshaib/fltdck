@@ -16,6 +16,8 @@ First public release.
   project and linked to its repo; start/stop/restart and logs on the host; alerts when one crashes or turns
   unhealthy.
 - Disk & Cleanup: Docker, iOS simulators / Xcode, Android emulators / Gradle and package caches, with alerts.
+- Storage: browse the home folder by size and move idle build folders, big files, old downloads and old
+  device backups to the Trash.
 - Overview home screen (web and Mac) with one ranked "needs attention" list across everything.
 - Phone page (`/m`) and Tailscale setup with QR codes; Claude desktop sessions get Remote Control links.
 - MCP server for agents (Hermes Agent, Claude Code).

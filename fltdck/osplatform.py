@@ -288,3 +288,61 @@ def open_terminal(command: str, cwd: str | None, title: str) -> None:
         subprocess.run(["open", "-a", "Terminal", str(script)], check=True, timeout=30)
     else:
         raise OSError("Opening a terminal isn't supported on this platform")
+
+
+def move_to_trash(path: Path) -> None:
+    if not os.path.lexists(path):
+        raise PlatformError(f"{path.name} isn't there anymore.")
+    if IS_MAC:
+        if Path("/usr/bin/trash").exists():
+            cmd = ["/usr/bin/trash", str(path)]
+        else:
+            cmd = ["osascript", "-e", "on run a", "-e", 'tell application "Finder" to delete (POSIX file (item 1 of a) as alias)',
+                   "-e", "end run", str(path)]
+    elif IS_WINDOWS:
+        kind = "DeleteDirectory" if path.is_dir() else "DeleteFile"
+        cmd = ["powershell", "-NoProfile", "-Command",
+               f"Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::{kind}("
+               "$args[0], 'OnlyErrorDialogs', 'SendToRecycleBin')", str(path)]
+    elif shutil.which("gio"):
+        cmd = ["gio", "trash", str(path)]
+    else:
+        raise PlatformError("No Trash is available on this computer.")
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600,
+                       stdin=subprocess.DEVNULL)
+    if r.returncode != 0 or os.path.lexists(path):
+        raise PlatformError((r.stderr or r.stdout).strip() or f"Couldn't move {path.name} to the Trash.")
+
+
+def empty_trash() -> None:
+    if IS_MAC:
+        cmd = ["osascript", "-e", 'tell application "Finder" to empty trash']
+    elif IS_WINDOWS:
+        cmd = ["powershell", "-NoProfile", "-Command", "Clear-RecycleBin -Force"]
+    elif shutil.which("gio"):
+        cmd = ["gio", "trash", "--empty"]
+    else:
+        raise PlatformError("No Trash is available on this computer.")
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1800,
+                       stdin=subprocess.DEVNULL)
+    if r.returncode != 0:
+        msg = (r.stderr or r.stdout).strip()
+        if "-1743" in msg or "not allowed" in msg.lower():
+            msg = "macOS didn't allow fltdck to control Finder. Allow it in System Settings → Privacy & Security → Automation."
+        raise PlatformError(msg or "Couldn't empty the Trash.")
+
+
+def reveal(path: Path) -> None:
+    if not os.path.lexists(path):
+        raise PlatformError(f"{path.name} isn't there anymore.")
+    if IS_MAC:
+        cmd = ["open", "-R", str(path)]
+    elif IS_WINDOWS:
+        cmd = ["explorer", f"/select,{path}"]
+    else:
+        cmd = ["xdg-open", str(path if path.is_dir() else path.parent)]
+    subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+class PlatformError(Exception):
+    pass
