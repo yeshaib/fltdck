@@ -1687,6 +1687,14 @@ $("#view-overview").addEventListener("click", (e) => {
 /* ---- Cleanup (disk space) ---- */
 const gb = (n) => n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : n >= 1e6 ? Math.round(n / 1e6) + " MB" : n > 0 ? "<1 MB" : "—";
 const CL = {timer: null};
+const clDur = (s) => s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
+// A progress bar: `f` from 0 to 1, or null for one that just moves (nothing to measure against yet).
+const clBar = (f) => `<div class="st-bar st-prog${f == null ? " indet" : ""}"><i style="width:${f == null ? 30 : Math.round(f * 100)}%;animation-delay:-${Date.now() % 1400}ms"></i></div>`;
+function clItemProgress(p) {
+  if (!p) return "";
+  const freed = p.freed ? `${gb(p.freed)}${p.expected ? " of about " + gb(p.expected) : ""} freed · ` : "";
+  return `${clBar(p.fraction)}<div class="muted" style="font-size:12px;margin-top:4px">${esc(p.label)}… ${freed}${clDur(p.elapsed)}</div>`;
+}
 async function loadCleanup() {
   const el = $("#view-cleanup");
   const d = await api("/api/disk").catch((e) => ({error: e.message}));
@@ -1694,7 +1702,8 @@ async function loadCleanup() {
   if (V.view !== "cleanup") return;
   if (d.error) { el.innerHTML = `<div class="ov-card muted">${esc(d.error)}</div>`; return; }
   clearTimeout(CL.timer);
-  if (d.scanning || Object.keys(d.running || {}).length) CL.timer = setTimeout(() => V.view === "cleanup" && loadCleanup(), 3000);
+  if (d.scanning || Object.keys(d.running || {}).length) CL.timer = setTimeout(() => V.view === "cleanup" && loadCleanup(), 1500);
+  const sp = d.progress?.scan, ip = d.progress?.items || {};
   const k = d.disk, used = k.total - k.free;
   const totalListed = d.areas.reduce((n, a) => n + (a.listed || 0), 0);
   const colors = {docker: "var(--accent)", xcode: "var(--info)", android: "var(--good)", caches: "var(--warn)"};
@@ -1707,13 +1716,14 @@ async function loadCleanup() {
       ${V.local ? `<button class="btn" id="cl-rescan" ${d.scanning ? "disabled" : ""}>Rescan</button>` : ""}</div>
     <div class="diskbar"><i style="width:${((used - d.reclaimable) / k.total) * 100}%;background:var(--muted);opacity:.35" title="Used"></i>${segs}</div>
     <div class="row muted" style="font-size:12px;gap:14px">${d.areas.filter((a) => a.reclaimable).map((a) => `<span><span class="dot" style="background:${colors[a.id]}"></span> ${esc(a.title)} ${gb(a.reclaimable)}</span>`).join("")}</div>
+    ${sp ? `${clBar(sp.fraction)}<div class="muted" style="font-size:12.5px;margin-top:5px">Checking <b>${esc(sp.title)}</b> (${sp.index + 1} of ${sp.of}) · ${clDur(sp.elapsed)}</div>` : ""}
     ${V.local ? "" : `<div class="hostonly" style="margin-top:8px">Cleaning is only available on the computer itself.</div>`}</div>`;
   const label = {clean: "Clean", erase: "Erase", wipe: "Wipe data", delete: "Delete"};
   const btns = (i) => !V.local ? "" : d.running[i.key] ? `<span class="muted"><span class="spin"></span>${esc(label[d.running[i.key]] || "Working")}…</span>`
     : i.blocked ? `<span class="muted" style="font-size:12px">${esc(i.blocked)}</span>`
     : i.actions.map((a) => `<button class="btn ${a === "delete" ? "danger" : ""}" data-cl="${esc(a)}" data-key="${esc(i.key)}" data-label="${esc(i.label)}" data-size="${i.reclaimable}" data-wipe="${i.meta?.wipe_frees || 0}">${label[a]}</button>`).join("");
   const row = (i) => `<div class="cl-item"><div class="main"><div class="t" style="font-weight:600">${esc(i.label)}</div>
-      <div class="muted" style="font-size:12.5px">${esc(i.detail)}</div></div><span class="sz">${gb(i.reclaimable)}</span><div class="row">${btns(i)}</div></div>`;
+      <div class="muted" style="font-size:12.5px">${esc(i.detail)}</div>${d.running[i.key] ? clItemProgress(ip[i.key]) : ""}</div><span class="sz">${gb(i.reclaimable)}</span><div class="row">${btns(i)}</div></div>`;
   const cards = d.areas.map((a) => {
     const bulk = a.items.filter((i) => i.bulk), pick = a.items.filter((i) => !i.bulk);
     const body = !a.available ? `<div class="muted">${esc(a.message || "Not available.")}</div>` : !a.items.length ? `<div class="muted">Nothing to clean.</div>`

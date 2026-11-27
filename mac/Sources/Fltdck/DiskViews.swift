@@ -41,6 +41,12 @@ struct DiskReport: Decodable {
         var id: String { key + at }
     }
     struct Thresholds: Decodable { let alertReclaimable: Double; let lowDisk: Double }
+    struct Progress: Decodable {
+        struct Scan: Decodable { let area: String; let title: String; let index: Int; let of: Int; let fraction: Double; let elapsed: Int }
+        struct Step: Decodable { let step: String; let label: String; let elapsed: Int; let freed: Int; let expected: Int?; let fraction: Double? }
+        let scan: Scan?
+        let items: [String: Step]
+    }
 
     let scannedAt: String?
     let scanning: Bool
@@ -48,6 +54,7 @@ struct DiskReport: Decodable {
     let areas: [Area]
     let reclaimable: Int
     let running: [String: String]
+    let progress: Progress?
     let results: [Result]
     let thresholds: Thresholds
 
@@ -119,7 +126,7 @@ struct DiskView: View {
             while !Task.isCancelled {
                 await load()
                 let busy = report.map { $0.scanning || !$0.running.isEmpty } ?? true
-                try? await Task.sleep(for: .seconds(busy ? 3 : 30))
+                try? await Task.sleep(for: .seconds(busy ? 1.5 : 30))
             }
         }
     }
@@ -175,6 +182,13 @@ struct DiskView: View {
                 }
             }
             .font(.caption).foregroundStyle(.secondary)
+            if let s = r.progress?.scan {
+                VStack(alignment: .leading, spacing: 4) {
+                    ProgressView(value: s.fraction).animation(.easeOut(duration: 0.6), value: s.fraction)
+                    (Text("Checking ") + Text(s.title).fontWeight(.semibold) + Text(" (\(s.index + 1) of \(s.of)) · \(duration(s.elapsed))"))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
         }
         .padding(16)
         .card()
@@ -231,6 +245,27 @@ struct DiskView: View {
     }
 }
 
+private func duration(_ s: Int) -> String { s < 60 ? "\(s)s" : "\(s / 60)m \(String(format: "%02d", s % 60))s" }
+
+/// One running cleanup: its step, space freed so far and time; the bar fills as space comes back.
+private struct StepProgress: View {
+    let p: DiskReport.Progress.Step
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            if let f = p.fraction {
+                ProgressView(value: f).animation(.easeOut(duration: 0.6), value: f)
+            } else {
+                ProgressView().progressViewStyle(.linear)
+            }
+            Text("\(p.label)… " + (p.freed > 0 ? "\(bytes(p.freed))" + (p.expected.map { " of about \(bytes($0))" } ?? "") + " freed · " : "")
+                 + duration(p.elapsed))
+                .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+        }
+        .padding(.top, 2)
+    }
+}
+
 private func actionLabel(_ a: String) -> String {
     ["clean": "Clean", "erase": "Erase", "wipe": "Wipe Data", "delete": "Delete"][a] ?? a.capitalized
 }
@@ -275,6 +310,7 @@ private struct AreaCard: View {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(item.label).fontWeight(.semibold).lineLimit(2)
                         Text(item.detail).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                        if report.running[item.key] != nil, let p = report.progress?.items[item.key] { StepProgress(p: p) }
                     }
                     Spacer(minLength: 8)
                     Text(bytes(item.reclaimable)).fontWeight(.semibold).monospacedDigit()

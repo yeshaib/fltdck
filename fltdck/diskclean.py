@@ -389,6 +389,7 @@ def cache_action(key: str) -> str:
 # --- Orchestration
 
 SCANNERS = ("docker", "xcode", "android", "caches")
+AREA_TITLES = {"docker": "Docker", "xcode": "iOS simulators & Xcode", "android": "Android emulators & Gradle", "caches": "Package caches"}
 
 
 class DiskCleanup:
@@ -402,6 +403,8 @@ class DiskCleanup:
         self.scanned_at: str | None = None
         self.scanning = False
         self.running: dict[str, str] = {}      # key -> action in progress
+        self.steps: dict[str, dict] = {}       # key -> {step, began, free_before, expected} for progress
+        self.scan_at: tuple[int, str, float] | None = None   # (area index, area id, began) while scanning
         self.results: list[dict] = []           # recent cleanups, newest first
 
     def scan_area(self, area: str) -> dict:
@@ -414,7 +417,9 @@ class DiskCleanup:
                 return
             self.scanning = True
         try:
-            for a in SCANNERS:
+            began = time.monotonic()
+            for n, a in enumerate(SCANNERS):
+                self.scan_at = (n, a, began)
                 try:
                     res = self.scan_area(a)
                 except Exception as e:  # one broken tool shouldn't hide the others
@@ -426,6 +431,7 @@ class DiskCleanup:
             self.alerts()
         finally:
             self.scanning = False
+            self.scan_at = None
 
     def disk(self) -> dict:
         u = shutil.disk_usage(Path.home())
@@ -436,11 +442,12 @@ class DiskCleanup:
             areas = [self.areas[a] for a in SCANNERS if a in self.areas]
             running = dict(self.running)
             results = list(self.results[:10])
+        progress = self.progress(running)
         for a in areas:
             a["reclaimable"] = sum(i["reclaimable"] for i in a["items"] if i["bulk"] and not i["blocked"])
             a["listed"] = sum(i["reclaimable"] for i in a["items"] if not i["bulk"])
         return {"scanned_at": self.scanned_at, "scanning": self.scanning, "disk": self.disk(), "areas": areas,
-                "reclaimable": sum(a["reclaimable"] for a in areas), "running": running, "results": results,
+                "reclaimable": sum(a["reclaimable"] for a in areas), "running": running, "progress": progress, "results": results,
                 "thresholds": self.thresholds()}
 
     def thresholds(self) -> dict:
@@ -488,6 +495,9 @@ class DiskCleanup:
             if key in self.running:           # checked and claimed together: a second click can't start a second run
                 raise CleanupError("Already running.")
             self.running[key] = action
+            self.steps[key] = {"step": "checking", "began": time.monotonic(), "free_before": self.disk()["free"],
+                               "expected": item["reclaimable"] if action not in ("erase", "wipe") else
+                               ((item.get("meta") or {}).get("wipe_frees") if action == "wipe" else item["size"])}
         threading.Thread(target=self._do, args=(key, action, item), daemon=True, name="fltdck-cleanup").start()
         return {"started": True, "key": key, "action": action}
 
@@ -495,6 +505,7 @@ class DiskCleanup:
         t0, before, area, item = time.time(), self.disk()["free"], self._area_of(key), listed
         try:
             area, item = self.find(key, action)
+            self.steps.get(key, {})["step"] = action
             if area == "docker":
                 msg = docker_action(key, action)
             elif area == "xcode":
@@ -514,6 +525,7 @@ class DiskCleanup:
                 a = self.areas[area]
                 self.areas[area] = {**a, "items": [i for i in a["items"] if i["key"] != key]}
             self.running.pop(key, None)
+            self.steps.pop(key, None)
             self.results.insert(0, {"key": key, "label": item["label"], "action": action, "ok": ok, "message": msg,
                                     "error": error, "freed": freed, "expected": item["reclaimable"] if action != "erase" else None,
                                     "seconds": round(time.time() - t0, 1),
@@ -525,6 +537,31 @@ class DiskCleanup:
                 self.areas[area] = fresh
         except Exception:
             pass
+
+    STEP_LABELS = {"checking": "Checking it's still there", "clean": "Cleaning", "delete": "Deleting",
+                   "erase": "Erasing", "wipe": "Wiping data"}
+
+    def progress(self, running: dict[str, str]) -> dict:
+        """What's happening right now: the scan's area, and for each cleanup its step, time and space freed so far."""
+        now, free = time.monotonic(), None
+        out: dict = {"scan": None, "items": {}}
+        at = self.scan_at
+        if at and self.scanning:
+            n, a, began = at
+            out["scan"] = {"area": a, "title": AREA_TITLES.get(a, a), "index": n, "of": len(SCANNERS),
+                           "fraction": n / len(SCANNERS), "elapsed": round(now - began)}
+        for key in running:
+            st = self.steps.get(key)
+            if not st:
+                continue
+            if free is None:
+                free = self.disk()["free"]
+            freed = max(0, free - st["free_before"])
+            exp = st["expected"] or 0
+            out["items"][key] = {"step": st["step"], "label": self.STEP_LABELS.get(st["step"], st["step"].capitalize()),
+                                 "elapsed": round(now - st["began"]), "freed": freed, "expected": exp or None,
+                                 "fraction": min(0.99, freed / exp) if exp > 0 and freed > 0 and st["step"] != "checking" else None}
+        return out
 
     # --- alerts (each fires once per crossing; the state survives restarts)
 

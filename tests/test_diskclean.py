@@ -172,3 +172,38 @@ def test_start_returns_at_once_and_a_second_click_is_refused(tmp_path, monkeypat
             break
         time.sleep(0.05)
     assert done == ["erase"] and not d.results[0]["ok"] and "isn't there" in d.results[0]["error"]
+
+
+def test_progress_reports_the_scan_area_and_space_freed(tmp_path, monkeypatch):
+    import threading
+    import time
+    d = diskclean.DiskCleanup({}, tmp_path / "s.json")
+    item = diskclean._item("cache:uv", "uv", 1000, ["clean"], bulk=True)
+    d.areas = {"caches": {"id": "caches", "items": [item]}}
+    free = [5000]
+    monkeypatch.setattr(d, "disk", lambda: {"total": 10_000, "used": 10_000 - free[0], "free": free[0]})
+    gate, seen = threading.Event(), []
+    monkeypatch.setattr(d, "scan_area", lambda area: {"id": area, "items": [item]})
+
+    def clean(key):
+        free[0] += 400                                     # 400 of the 1000 bytes back so far
+        seen.append(d.overview()["progress"]["items"][key])
+        gate.wait(5)
+        return "Cleared."
+    monkeypatch.setattr(diskclean, "cache_action", clean)
+    d.start("cache:uv", "clean")
+    first = d.overview()["progress"]["items"]["cache:uv"]
+    assert first["step"] in ("checking", "clean")
+    for _ in range(100):
+        if seen:
+            break
+        time.sleep(0.02)
+    assert seen[0]["label"] == "Cleaning" and seen[0]["freed"] == 400 and seen[0]["fraction"] == 0.4
+    gate.set()
+    for _ in range(100):
+        if not d.running:
+            break
+        time.sleep(0.02)
+    assert d.overview()["progress"]["items"] == {}
+    d.scan_at, d.scanning = (1, "xcode", time.monotonic()), True
+    assert d.progress({})["scan"]["title"] == "iOS simulators & Xcode" and d.progress({})["scan"]["index"] == 1
