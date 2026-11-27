@@ -2,12 +2,6 @@
  "daily": [
   {
    "cache_read": 0,
-   "date": "2026-10-28",
-   "output": 0,
-   "tokens": 0
-  },
-  {
-   "cache_read": 0,
    "date": "2026-10-29",
    "output": 0,
    "tokens": 0
@@ -67,116 +61,122 @@
    "tokens": 0
   },
   {
-   "cache_read": 20000,
+   "cache_read": 0,
    "date": "2026-11-08",
-   "output": 900,
-   "tokens": 6100
+   "output": 0,
+   "tokens": 0
   },
   {
-   "cache_read": 0,
+   "cache_read": 20000,
    "date": "2026-11-09",
-   "output": 0,
-   "tokens": 0
+   "output": 900,
+   "tokens": 6100
   },
   {
-   "cache_read": 20000,
+   "cache_read": 0,
    "date": "2026-11-10",
-   "output": 900,
-   "tokens": 6100
+   "output": 0,
+   "tokens": 0
   },
   {
-   "cache_read": 0,
+   "cache_read": 20000,
    "date": "2026-11-11",
-   "output": 0,
-   "tokens": 0
+   "output": 900,
+   "tokens": 6100
   },
   {
-   "cache_read": 20000,
+   "cache_read": 0,
    "date": "2026-11-12",
-   "output": 900,
-   "tokens": 6100
+   "output": 0,
+   "tokens": 0
   },
   {
-   "cache_read": 0,
+   "cache_read": 20000,
    "date": "2026-11-13",
-   "output": 0,
-   "tokens": 0
+   "output": 900,
+   "tokens": 6100
   },
   {
-   "cache_read": 20000,
+   "cache_read": 0,
    "date": "2026-11-14",
-   "output": 900,
-   "tokens": 6100
+   "output": 0,
+   "tokens": 0
   },
   {
-   "cache_read": 0,
+   "cache_read": 20000,
    "date": "2026-11-15",
-   "output": 0,
-   "tokens": 0
+   "output": 900,
+   "tokens": 6100
   },
   {
-   "cache_read": 20000,
+   "cache_read": 0,
    "date": "2026-11-16",
-   "output": 900,
-   "tokens": 6100
+   "output": 0,
+   "tokens": 0
   },
   {
-   "cache_read": 0,
+   "cache_read": 20000,
    "date": "2026-11-17",
-   "output": 0,
-   "tokens": 0
+   "output": 900,
+   "tokens": 6100
   },
   {
-   "cache_read": 20000,
+   "cache_read": 0,
    "date": "2026-11-18",
-   "output": 900,
-   "tokens": 6100
+   "output": 0,
+   "tokens": 0
   },
   {
-   "cache_read": 0,
+   "cache_read": 20000,
    "date": "2026-11-19",
-   "output": 0,
-   "tokens": 0
+   "output": 900,
+   "tokens": 6100
   },
   {
-   "cache_read": 20000,
+   "cache_read": 0,
    "date": "2026-11-20",
-   "output": 900,
-   "tokens": 6100
+   "output": 0,
+   "tokens": 0
   },
   {
-   "cache_read": 0,
+   "cache_read": 20000,
    "date": "2026-11-21",
-   "output": 0,
-   "tokens": 0
+   "output": 900,
+   "tokens": 6100
   },
   {
-   "cache_read": 20000,
+   "cache_read": 0,
    "date": "2026-11-22",
-   "output": 900,
-   "tokens": 6100
+   "output": 0,
+   "tokens": 0
   },
   {
-   "cache_read": 0,
+   "cache_read": 20000,
    "date": "2026-11-23",
-   "output": 0,
-   "tokens": 0
-  },
-  {
-   "cache_read": 20000,
-   "date": "2026-11-24",
    "output": 900,
    "tokens": 6100
   },
   {
    "cache_read": 0,
-   "date": "2026-11-25",
+   "date": "2026-11-24",
    "output": 0,
    "tokens": 0
   },
   {
    "cache_read": 20000,
+   "date": "2026-11-25",
+   "output": 900,
+   "tokens": 6100
+  },
+  {
+   "cache_read": 0,
    "date": "2026-11-26",
+   "output": 0,
+   "tokens": 0
+  },
+  {
+   "cache_read": 20000,
+   "date": "2026-11-27",
    "output": 900,
    "tokens": 6100
   }
@@ -203,8 +203,8 @@
   {
    "cache_read_month": 200000,
    "cwd": "/Users/alex/code/api",
-   "first": "2026-11-09T05:49:01.887894+00:00",
-   "last": "2026-11-27T05:49:01.887894+00:00",
+   "first": "2026-11-09T19:04:28.267850+00:00",
+   "last": "2026-11-27T19:04:28.267850+00:00",
    "messages": 10,
    "name": null,
    "output_month": 9000,
@@ -215,6 +215,6 @@
   }
  ],
  "today": 6100,
- "updated_at": "2026-11-27T05:49:01+00:00",
+ "updated_at": "2026-11-27T19:04:28+00:00",
  "week": 24400
 }

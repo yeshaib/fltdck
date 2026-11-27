@@ -18,7 +18,9 @@ First public release.
 - Disk & Cleanup: Docker, iOS simulators / Xcode, Android emulators / Gradle and package caches, with alerts.
 - Storage: browse the home folder by size and move idle build folders, big files, old downloads and old
   device backups to the Trash. A progress bar shows the folder being measured, how far along the scan is and
-  about how long is left.
+  about how long is left. Results are kept between restarts; on macOS a rescan only re-measures what changed
+  (from the system's change log, FSEvents), with Full rescan and Rescan folder as options.
+- The macOS service now runs at normal priority instead of "Background", which throttled every scan 4–5×.
 - Overview home screen (web and Mac) with one ranked "needs attention" list across everything.
 - Phone page (`/m`) and Tailscale setup with QR codes; Claude desktop sessions get Remote Control links.
 - MCP server for agents (Hermes Agent, Claude Code).

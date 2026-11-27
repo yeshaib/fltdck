@@ -240,5 +240,102 @@ def test_scan_progress_counts_bytes_against_the_last_total(home, monkeypatch):
     s.scan()
     assert seen[0]["phase"] == "measuring" and seen[0]["fraction"] is None and s.overview()["progress"] is None
     seen.clear()
-    s.scan()                                                   # second scan measures against the first one's total
+    s.scan("full")                                             # second scan measures against the first one's total
     assert seen[0]["expected"] == s.sizes[str(home)] and 0 <= seen[-1]["fraction"] < 0.95
+
+
+@pytest.fixture
+def changelog(monkeypatch):
+    """A fake macOS change log: tests say which folders changed."""
+    log = {"id": 100, "dirs": set(), "gap": False}
+    monkeypatch.setattr(storage.platform, "fs_event_id", lambda root=None: log["id"])
+    monkeypatch.setattr(storage.platform, "changed_dirs", lambda root, since: (set(log["dirs"]), log["gap"]))
+    return log
+
+
+def _tree(home):
+    (home / "Development" / "app" / "src").mkdir(parents=True)
+    (home / "Development" / "app" / "src" / "a.bin").write_bytes(b"x" * 200_000)
+    (home / "Development" / "app" / "deep" / "er" / "still" / "more").mkdir(parents=True)
+    (home / "Development" / "old").mkdir()
+    (home / "Development" / "old" / "o.bin").write_bytes(b"x" * 300_000)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="uses du")
+def test_delta_rescan_only_measures_what_changed(home, monkeypatch, changelog):
+    monkeypatch.setattr(storage, "find_big_files", lambda *a: [])
+    _tree(home)
+    s = storage.Storage({}, skip=[], root=home, state_path=home.parent / "state.json")
+    s.scan()
+    assert s.last_scan["kind"] == "full" and s.event_id == 100
+    full = dict(s.sizes)
+    dev = home / "Development"
+    # Changes: a file grows deep down (depth 6), a folder is added, one is removed, a file appears in Development.
+    more = dev / "app" / "deep" / "er" / "still" / "more"
+    (more / "m.bin").write_bytes(b"x" * 500_000)
+    (dev / "app" / "new").mkdir()
+    (dev / "app" / "new" / "n.bin").write_bytes(b"x" * 100_000)
+    import shutil
+    shutil.rmtree(dev / "old")
+    (dev / "loose.bin").write_bytes(b"x" * 50_000)
+    changelog.update(id=200, dirs={str(more), str(dev / "app"), str(dev / "app" / "new"), str(dev), str(dev / "old")})
+    opened = []
+    real = storage.du
+    monkeypatch.setattr(storage, "du", lambda p, d, **k: (opened.append(str(p)), real(p, d, **k))[1])
+    s.scan()
+    assert s.last_scan["kind"] == "delta" and s.event_id == 200
+    assert str(dev / "app" / "src") not in opened and str(dev / "app" / "src") in s.sizes   # unchanged: kept
+    assert str(dev / "old") not in s.sizes
+    # Same numbers as measuring everything again.
+    again = storage.tree_sizes(home, storage.DU_DEPTH, s.private_skip())
+    for k in (str(home), str(dev), str(dev / "app"), str(dev / "app" / "new"), str(dev / "app" / "deep" / "er")):
+        assert s.sizes[k] == again[k], k
+    assert s.sizes[str(home)] > full[str(home)] - 300_000
+    # Saved: a new service picks it up without scanning.
+    t = storage.Storage({}, skip=[], root=home, state_path=home.parent / "state.json")
+    assert t.sizes == s.sizes and t.event_id == 200 and t.scanned_at == s.scanned_at
+
+
+@pytest.mark.skipif(os.name == "nt", reason="uses du")
+def test_gap_in_the_change_log_means_a_full_scan(home, monkeypatch, changelog):
+    monkeypatch.setattr(storage, "find_big_files", lambda *a: [])
+    _tree(home)
+    s = storage.Storage({}, skip=[], root=home, state_path=home.parent / "state.json")
+    s.scan()
+    changelog.update(id=300, gap=True)
+    s.scan()
+    assert s.last_scan["kind"] == "full" and s.event_id == 300
+    monkeypatch.setattr(storage.platform, "changed_dirs", lambda root, since: None)   # no change log: full too
+    s.scan()
+    assert s.last_scan["kind"] == "full"
+    s.scan("folder", str(home / "Development"))
+    assert s.last_scan == {**s.last_scan, "kind": "folder", "changed": 1}
+    with pytest.raises(storage.StorageError):
+        s._scan("folder", str(home.parent))
+
+
+@pytest.mark.skipif(os.name == "nt", reason="uses du")
+def test_deep_change_only_relists_the_smallest_known_folder(home, monkeypatch, changelog):
+    monkeypatch.setattr(storage, "find_big_files", lambda *a: [])
+    monkeypatch.setattr(storage, "KEEP_DIRS", 150_000)
+    sims = home / "Library" / "Developer" / "Sims" / "Devices"            # depth 4
+    busy = sims / "A" / "data" / "Containers" / "app"                     # depth 8: big, so its size is kept
+    quiet = sims / "B" / "data"
+    busy.mkdir(parents=True)
+    quiet.mkdir(parents=True)
+    (busy / "db").write_bytes(b"x" * 200_000)
+    (quiet / "big").write_bytes(b"x" * 400_000)
+    s = storage.Storage({}, skip=[], root=home, state_path=home.parent / "state.json")
+    s.scan()
+    assert str(busy) in s.sizes and str(quiet) in s.sizes
+    (busy / "tmp").mkdir()
+    (busy / "tmp" / "log").write_bytes(b"x" * 50_000)
+    changelog.update(id=500, dirs={str(busy / "tmp"), str(busy)})
+    opened = []
+    real = storage.du
+    monkeypatch.setattr(storage, "du", lambda p, d, **k: (opened.append(str(p)), real(p, d, **k))[1])
+    s.scan()
+    assert s.last_scan["changed"] == 1 and all(storage._inside(storage.Path(o), busy) for o in opened)   # not Devices
+    again = storage.tree_sizes(home, storage.DU_DEPTH, s.private_skip(), keep_dirs=150_000)
+    for k in (str(busy), str(sims), str(home)):
+        assert s.sizes[k] == again[k], k

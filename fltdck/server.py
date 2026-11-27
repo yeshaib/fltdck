@@ -86,6 +86,11 @@ class StorageActReq(BaseModel):
     action: str
 
 
+class StorageScanReq(BaseModel):
+    mode: str = "auto"          # auto (only what changed, when macOS can say), full, folder
+    path: str | None = None
+
+
 class DiskCleanReq(BaseModel):
     key: str
     action: str
@@ -592,11 +597,9 @@ def create_app(cfg: Config | None = None) -> FastAPI:
     def storage_overview(request: Request):
         """Storage explorer: file names of the home folder, so only on this computer."""
         local_only(request)
-        o = store.overview()
-        if o["scanned_at"] is None and not o["scanning"]:
-            threading.Thread(target=store.scan, daemon=True, name="fltdck-storage-scan").start()
-            o["scanning"] = True
-        return o
+        if store.stale():         # never scanned, or a quick re-measure of what changed is due
+            store.start()
+        return store.overview()
 
     @app.get("/api/storage/browse")
     def storage_browse(request: Request, path: str | None = None):
@@ -607,9 +610,12 @@ def create_app(cfg: Config | None = None) -> FastAPI:
             raise HTTPException(400, str(e))
 
     @app.post("/api/storage/scan")
-    def storage_rescan(request: Request):
+    def storage_rescan(request: Request, req: StorageScanReq | None = None):
         local_only(request)
-        threading.Thread(target=store.scan, daemon=True, name="fltdck-storage-scan").start()
+        req = req or StorageScanReq()
+        if req.mode not in ("auto", "full", "folder") or (req.mode == "folder" and not req.path):
+            raise HTTPException(400, "mode is auto, full or folder (with a path)")
+        store.start(req.mode, req.path)
         return {"started": True}
 
     @app.post("/api/storage/act")

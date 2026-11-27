@@ -47,11 +47,16 @@ struct StorageReport: Decodable {
         let current: String?
         let elapsed: Int
         let eta: Int?
+        let step: Int?
+        let of: Int?
     }
+    struct LastScan: Decodable { let kind: String; let changed: Int; let seconds: Double }
 
     let scannedAt: String?
     let scanning: Bool
     let progress: Progress?
+    let lastScan: LastScan?
+    let delta: Bool?
     let disk: Space
     let home: Int?
     let top: [Top]
@@ -111,7 +116,12 @@ extension APIClient {
     func storageBrowse(_ path: String?) async throws -> StorageListing {
         try await storageRequest("api/storage/browse", query: path.map { [URLQueryItem(name: "path", value: $0)] } ?? [])
     }
-    func storageRescan() async throws { let _: [String: Bool] = try await storageRequest("api/storage/scan", method: "POST") }
+    /// mode: "auto" (only what changed), "full", or "folder" with a path.
+    func storageRescan(_ mode: String = "auto", path: String? = nil) async throws {
+        var body = ["mode": mode]
+        if let path { body["path"] = path }
+        let _: [String: Bool] = try await storageRequest("api/storage/scan", method: "POST", body: body)
+    }
     func storageAct(_ key: String, _ action: String) async throws {
         let _: [String: AnyDecodable] = try await storageRequest("api/storage/act", method: "POST", body: ["key": key, "action": action])
     }
@@ -164,6 +174,14 @@ struct StorageView: View {
         }
     }
 
+    private func rescan(_ mode: String, path: String? = nil) {
+        Task {
+            do { try await store.client.storageRescan(mode, path: path) } catch { store.lastError = error.localizedDescription }
+            try? await Task.sleep(for: .seconds(0.3))
+            await load()
+        }
+    }
+
     private func load() async {
         do { report = try await store.client.storage(); error = nil } catch { self.error = error.localizedDescription }
     }
@@ -198,11 +216,16 @@ struct StorageView: View {
                     if r.scanning {
                         HStack(spacing: 4) { ProgressView().controlSize(.mini); Text("Scanning…") }.font(.caption).foregroundStyle(.secondary)
                     } else if let d = ISODate.parse(r.scannedAt) {
-                        Text("Scanned \(d.relative)").font(.caption).foregroundStyle(.secondary)
+                        Text("Scanned \(d.relative)" + (r.lastScan.map { " · \(lastScanText($0))" } ?? ""))
+                            .font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                Button("Rescan") { Task { try? await store.client.storageRescan(); try? await Task.sleep(for: .seconds(0.5)); await load() } }
+                Button("Rescan") { rescan("auto") }
                     .disabled(r.scanning)
+                    .help(r.delta == true ? "Re-measures only the folders macOS says changed since the last scan" : "Measures everything again")
+                if r.delta == true {
+                    Button("Full Rescan") { rescan("full") }.disabled(r.scanning).help("Measures every folder again (about 2–3 minutes)")
+                }
             }
             if let p = r.progress { ScanProgressView(p: p) }
             if !r.private.isEmpty {
@@ -236,6 +259,10 @@ struct StorageView: View {
             HStack {
                 Text("Browse").font(.headline)
                 Spacer()
+                if let p = path {
+                    Button("Rescan Folder") { rescan("folder", path: p) }.controlSize(.small).disabled(r.scanning)
+                        .help("Measure this folder again")
+                }
                 if let l = listing { Text(bytes(l.size)).foregroundStyle(.secondary) }
             }
             if let l = listing {
@@ -468,6 +495,11 @@ private struct ScanProgressView: View {
                 Group {
                     if p.phase == "finding" {
                         Text("Looking for things to clean up…")
+                    } else if p.phase == "changes" {
+                        Text("Asking macOS which folders changed since the last scan…")
+                    } else if p.phase == "delta" {
+                        Text("Re-measuring changed folders (\(min((p.step ?? 0) + 1, p.of ?? 0)) of \(p.of ?? 0)) ")
+                            + Text(p.current ?? "").fontWeight(.semibold)
                     } else {
                         Text("Measuring ") + Text(p.current ?? "").fontWeight(.semibold)
                             + Text(" · \(bytes(p.done))" + (p.expected.map { " of about \(bytes($0))" } ?? " so far"))
@@ -482,5 +514,14 @@ private struct ScanProgressView: View {
             .font(.caption).foregroundStyle(.secondary)
         }
         .padding(.top, 2)
+    }
+}
+
+private func lastScanText(_ l: StorageReport.LastScan) -> String {
+    let t = duration(Int(l.seconds.rounded()))
+    switch l.kind {
+    case "delta": return l.changed == 0 ? "nothing had changed" : "\(l.changed) changed folder\(l.changed == 1 ? "" : "s") re-measured in \(t)"
+    case "folder": return "one folder re-measured in \(t)"
+    default: return "full scan in \(t)"
     }
 }

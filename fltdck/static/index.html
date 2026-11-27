@@ -1761,11 +1761,16 @@ $("#view-cleanup").addEventListener("click", async (e) => {
 /* ---- Storage (home folder explorer) ---- */
 const ST = {path: null, timer: null, list: null, all: false};
 const stIcon = (e) => e.kind === "link" ? "↪" : e.package ? "📦" : e.kind === "dir" ? "📁" : "📄";
+// What the last scan did: only the changed folders, or everything.
+const stLast = (l) => !l ? "" : l.kind === "delta" ? (l.changed ? `${l.changed} changed folder${l.changed === 1 ? "" : "s"} re-measured in ${stDur(Math.round(l.seconds))}` : "nothing had changed")
+  : l.kind === "folder" ? `one folder re-measured in ${stDur(Math.round(l.seconds))}` : `full scan in ${stDur(Math.round(l.seconds))}`;
 const stDur = (s) => s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
 function stProgress(p) {
   if (!p) return "";
   const f = p.fraction;
   const what = p.phase === "finding" ? "Looking for things to clean up…"
+    : p.phase === "changes" ? "Asking macOS which folders changed since the last scan…"
+    : p.phase === "delta" ? `Re-measuring changed folders (${Math.min(p.step + 1, p.of)} of ${p.of})${p.current ? ` · <b>${esc(p.current)}</b>` : ""}`
     : `Measuring <b>${esc(p.current || "")}</b> · ${gb(p.done)}${p.expected ? " of about " + gb(p.expected) : " so far"}`;
   const when = `${stDur(p.elapsed)} elapsed${p.eta != null ? " · about " + stDur(p.eta) + " left" : ""}`;
   return `<div class="st-bar st-prog${f == null ? " indet" : ""}"><i style="width:${f == null ? 30 : Math.round(f * 100)}%;animation-delay:-${Date.now() % 1400}ms"></i></div>
@@ -1786,8 +1791,9 @@ async function loadStorage() {
       <div style="flex:1;min-width:220px"><div style="font-size:26px;font-weight:700">${d.home ? gb(d.home) : "…"} <span style="font-size:15px;font-weight:500" class="muted">in your home folder</span></div>
         <div class="muted">${d.top.slice(0, 5).map((t) => `${esc(t.name)} ${gb(t.size)}`).join(" · ") || "Measuring folder sizes…"}</div></div>
       <div style="text-align:right"><div><b>${gb(k.free)}</b> free of ${gb(k.total)}</div>
-        <div class="muted" style="font-size:12px">${d.scanning ? '<span class="spin"></span>Scanning…' : d.scanned_at ? "Scanned " + ago(d.scanned_at) : ""}</div></div>
-      <button class="btn" id="st-rescan" ${d.scanning ? "disabled" : ""}>Rescan</button></div>
+        <div class="muted" style="font-size:12px">${d.scanning ? '<span class="spin"></span>Scanning…' : d.scanned_at ? "Scanned " + ago(d.scanned_at) + (d.last_scan ? ` · ${stLast(d.last_scan)}` : "") : ""}</div></div>
+      <button class="btn" id="st-rescan" data-mode="auto" ${d.scanning ? "disabled" : ""} title="${d.delta ? "Re-measures only the folders macOS says changed since the last scan" : "Measures everything again"}">Rescan</button>
+      ${d.delta ? `<button class="btn" id="st-full" data-mode="full" ${d.scanning ? "disabled" : ""} title="Measures every folder again (about 2–3 minutes)">Full rescan</button>` : ""}</div>
     ${stProgress(d.progress)}
     ${d.private.length ? `<div class="row" style="margin-top:10px;gap:8px;font-size:13px"><span class="muted">Not measured yet: ${d.private.map((p) => esc(p.name)).join(", ")}. macOS asks before fltdck reads them.</span>
       ${d.private.map((p) => d.running[p.key] ? `<span class="muted"><span class="spin"></span>${esc(p.name)}…</span>` : `<button class="sm" data-st="measure" data-key="${esc(p.key)}">Measure ${esc(p.name)}</button>`).join("")}</div>` : ""}
@@ -1828,11 +1834,15 @@ async function renderBrowse() {
       <span class="row" style="gap:6px;justify-content:flex-end"><button class="sm" data-st="reveal" data-key="path:${esc(e.path)}">Show</button>${e.blocked ? "" : `<button class="sm" data-st="trash" data-key="path:${esc(e.path)}" data-label="${esc(e.name)}" data-size="${e.size}">Trash</button>`}</span></div>`).join("");
   const small = b.small.count ? `<div class="muted" style="font-size:12px;padding:6px 4px">${b.small.count} small file${b.small.count !== 1 ? "s" : ""} (${gb(b.small.size)}) not shown${b.hidden ? ` · ${b.hidden} more items` : ""}</div>` : "";
   const more = b.entries.length > 25 && !ST.all ? `<button class="sm" id="st-all" style="margin-top:6px">Show all ${b.entries.length} items</button>` : "";
-  box.innerHTML = `<h3><span class="grow">Browse</span><span class="muted" style="font-weight:500;font-size:13px">${gb(b.size)}</span></h3>
+  box.innerHTML = `<h3><span class="grow">Browse</span>${ST.path ? `<button class="sm" id="st-folder" style="margin-right:10px" title="Measure this folder again">Rescan folder</button>` : ""}<span class="muted" style="font-weight:500;font-size:13px">${gb(b.size)}</span></h3>
     <div class="st-crumbs">${crumbs}</div><div>${rows || `<div class="muted">Empty folder.</div>`}</div>${more}${small}`;
 }
 $("#view-storage").addEventListener("click", async (e) => {
-  if (e.target.id === "st-rescan") { await post("/api/storage/scan").catch((err) => toast(err.message, 5000)); return setTimeout(loadStorage, 300); }
+  if (["st-rescan", "st-full", "st-folder"].includes(e.target.id)) {
+    const body = e.target.id === "st-folder" ? {mode: "folder", path: ST.path} : {mode: e.target.dataset.mode};
+    await post("/api/storage/scan", body).catch((err) => toast(err.message, 5000));
+    return setTimeout(loadStorage, 300);
+  }
   const nav = e.target.closest("[data-path]");
   if (e.target.id === "st-all") { ST.all = true; return renderBrowse(); }
   if (nav) { ST.path = nav.dataset.path; ST.all = false; return renderBrowse(); }

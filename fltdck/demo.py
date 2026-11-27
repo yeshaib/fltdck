@@ -322,6 +322,8 @@ def install_fake_storage() -> None:
                 "small": {"count": 4, "size": 120_000}, "scanned_at": self.scanned_at, "scanning": False}
 
     st.Storage.scan = scan
+    st.Storage.start = lambda self, mode="auto", folder=None: (scan(self), True)[1]
+    st.Storage.stale = lambda self, age=300: self.scanned_at is None
     st.Storage.browse = browse
     st.Storage.act = lambda self, key, action: {"started": True, "key": key, "action": action}   # demo: nothing happens
     st.Storage.private_skip = lambda self: set()

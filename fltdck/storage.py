@@ -31,6 +31,8 @@ from . import osplatform as platform
 
 GB = 1_000_000_000
 MB = 1_000_000
+SCAN_CACHE_VERSION = 2
+KEEP_DIRS = 32 * 1024 * 1024    # deeper than DU_DEPTH, folders this big keep their size too (cheap deltas)
 DU_DEPTH = 4
 STANDARD = {"Applications", "Desktop", "Documents", "Downloads", "Library", "Movies", "Music", "Pictures", "Public",
             "Sites", "Dropbox", "OneDrive", "Google Drive", "iCloud Drive", "Creative Cloud Files"}
@@ -86,13 +88,14 @@ STALL = 25   # seconds without any output from du: it's waiting on a macOS permi
 
 
 def du(path: Path, depth: int, timeout: float = 1800, checked: bool = False, big: list | None = None,
-       big_min: int = 0, stall: float = STALL, tick=None):
+       big_min: int = 0, stall: float = STALL, tick=None, keep_dirs: int = 0):
     """{path: bytes} for `path` and its folders down to `depth`. With `checked`, also whether access was denied.
 
     du streams a line per folder as it goes; if it goes quiet for `stall` seconds it's blocked (macOS asking for
     access to something inside), so it's stopped and the folder counts as not measured. With `big`, files of at
     least `big_min` bytes are collected too (one pass instead of a separate `find`).
-    `tick(bytes)` is called as each direct child finishes, for progress.
+    `tick(bytes)` is called as each direct child finishes, for progress. Folders of at least `keep_dirs` bytes are
+    kept at any depth (so a later change deep down only re-measures the smallest known folder around it).
     """
     if platform.IS_WINDOWS or not shutil.which("du"):
         sizes = _walk_sizes(path, depth)
@@ -121,7 +124,8 @@ def du(path: Path, depth: int, timeout: float = 1800, checked: bool = False, big
         if tick is not None and d == 1:
             tick(n)
         shallow, large = d <= depth, big is not None and n >= big_min
-        if not (shallow or large):
+        big_dir = keep_dirs > 0 and n >= keep_dirs
+        if not (shallow or large or big_dir):
             return
         is_dir = big is None or name == root
         if big is not None and not is_dir:
@@ -129,7 +133,7 @@ def du(path: Path, depth: int, timeout: float = 1800, checked: bool = False, big
                 is_dir = stat.S_ISDIR(os.lstat(name).st_mode)
             except OSError:
                 return
-        if is_dir and shallow:
+        if is_dir and (shallow or big_dir):
             sizes[name] = n
         elif not is_dir and large:
             big.append(name)
@@ -187,7 +191,7 @@ class ScanProgress:
 
     def __init__(self, root: Path, expected: int | None = None):
         self.root, self.expected = root, expected or None
-        self.done, self.current, self.phase, self.step = 0, str(root), "measuring", 0
+        self.done, self.current, self.phase, self.step, self.of = 0, str(root), "measuring", 0, 0
         self.began = time.monotonic()
 
     def at(self, p: Path | str) -> None:
@@ -199,10 +203,20 @@ class ScanProgress:
     def finding(self, step: int) -> None:
         self.phase, self.step, self.current = "finding", step, ""
 
+    def changes(self) -> None:
+        self.phase, self.current = "changes", ""
+
+    def delta(self, step: int, of: int) -> None:
+        self.phase, self.step, self.of = "delta", step, of
+
     def as_dict(self) -> dict:
         # Measuring is most of the time; the cleanup finders after it share the rest.
         if self.phase == "finding":
             frac = 0.95 + 0.01 * self.step
+        elif self.phase == "changes":
+            frac = None
+        elif self.phase == "delta":
+            frac = 0.9 * self.step / max(1, self.of)
         else:
             frac = 0.95 * min(0.99, self.done / self.expected) if self.expected else None
         elapsed = time.monotonic() - self.began
@@ -211,12 +225,13 @@ class ScanProgress:
         if cur and _inside(Path(cur), self.root):
             cur = "~" + cur[len(str(self.root)):]
         return {"phase": self.phase, "done": self.done, "expected": self.expected, "fraction": frac,
+                "step": self.step, "of": self.of,
                 "current": cur, "elapsed": round(elapsed), "eta": round(eta) if eta is not None else None}
 
 
 def tree_sizes(root: Path, depth: int, skip: set[Path], slow: list[str] | None = None,
                big: list | None = None, big_min: int = 0, stall: float = STALL,
-               progress: ScanProgress | None = None) -> dict[str, int]:
+               progress: ScanProgress | None = None, keep_dirs: int = 0) -> dict[str, int]:
     """Folder sizes under `root` down to `depth`, leaving out `skip` (never opened, so macOS never prompts).
     Folders where du stalls are left unmeasured and added to `slow`. Big files are collected into `big`.
     `progress` is kept up to date as folders finish."""
@@ -232,7 +247,7 @@ def tree_sizes(root: Path, depth: int, skip: set[Path], slow: list[str] | None =
             streamed += n
             prog.add(n)
         try:
-            sub = du(p, d, big=big, big_min=big_min, stall=stall, tick=tick)
+            sub = du(p, d, big=big, big_min=big_min, stall=stall, tick=tick, keep_dirs=keep_dirs)
         except StorageError:
             prog.add(-streamed)                            # measured again folder by folder, or left out
             raise
@@ -575,6 +590,10 @@ class Storage:
         self.slow: list[str] = []
         self.big_candidates: list[str] = []
         self.progress: ScanProgress | None = None
+        self.event_id: int | None = None       # change-log bookmark taken when the sizes were last brought up to date
+        self.last_scan: dict | None = None     # {kind: full|delta|folder, changed, seconds}
+        self.cache_path = state_path.with_name("storage_scan.json") if state_path else None
+        self._load_scan()
 
     def _state(self) -> dict:
         try:
@@ -589,6 +608,34 @@ class Storage:
             if self.sizes.get(str(self.root)):
                 state["last_total"] = self.sizes[str(self.root)]   # what the next scan's progress is measured against
             self.state_path.write_text(json.dumps(state), encoding="utf-8")
+
+    def _load_scan(self) -> None:
+        """Pick up the last scan, so a restart doesn't measure everything again."""
+        try:
+            d = json.loads(self.cache_path.read_text(encoding="utf-8")) if self.cache_path else None
+        except (OSError, ValueError):
+            d = None
+        if not d or d.get("version") != SCAN_CACHE_VERSION or d.get("root") != str(self.root):
+            return
+        self.sizes, self.slow = d.get("sizes") or {}, d.get("slow") or []
+        self.big_candidates, self.finders = d.get("big_candidates") or [], d.get("finders") or {}
+        self.scanned_at, self.event_id, self.last_scan = d.get("scanned_at"), d.get("event_id"), d.get("last_scan")
+
+    def _save_scan(self) -> None:
+        if not self.cache_path:
+            return
+        with self.lock:
+            d = {"version": SCAN_CACHE_VERSION, "root": str(self.root), "sizes": self.sizes, "slow": self.slow,
+                 "big_candidates": self.big_candidates, "finders": self.finders, "scanned_at": self.scanned_at,
+                 "event_id": self.event_id, "last_scan": self.last_scan}
+            text = json.dumps(d)
+        try:
+            self.cache_path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self.cache_path.with_suffix(".tmp")
+            tmp.write_text(text, encoding="utf-8")
+            tmp.replace(self.cache_path)
+        except OSError:
+            pass
 
     def private_skip(self) -> set[Path]:
         """Folders the scan must not open: never-scanned ones, and private ones the user hasn't measured."""
@@ -615,36 +662,230 @@ class Storage:
 
     # --- scanning
 
-    def scan(self) -> None:
+    def scan(self, mode: str = "auto", folder: str | None = None) -> None:
+        """Bring the sizes up to date. "auto" re-measures only what macOS says changed since the last scan (a full
+        scan when there's no change log, no earlier scan, or the log has a gap); "full" measures everything;
+        "folder" re-measures one folder."""
+        if self._claim():
+            self._scan(mode, folder)
+
+    def start(self, mode: str = "auto", folder: str | None = None) -> bool:
+        """Start a scan in the background (marked as scanning before this returns). False if one is running."""
+        if not self._claim():
+            return False
+        threading.Thread(target=self._scan, args=(mode, folder), daemon=True, name="fltdck-storage-scan").start()
+        return True
+
+    def _claim(self) -> bool:
         with self.lock:
             if self.scanning:
-                return
+                return False
             self.scanning = True
-            prog = self.progress = ScanProgress(self.root, self._state().get("last_total"))
+            self.progress = ScanProgress(self.root, self._state().get("last_total"))
+            return True
+
+    def _scan(self, mode: str, folder: str | None) -> None:
+        prog = self.progress
+        t0 = time.monotonic()
         try:
-            out: dict[str, dict] = {}
-            slow: list[str] = []
-            big: list[str] = []
-            sizes = tree_sizes(self.root, DU_DEPTH, self.private_skip(), slow, big, self.big_min(), progress=prog)
+            kind, changed = mode, 0
+            if mode == "folder" and folder:
+                p = _abs(folder)
+                if not _inside(p, self.root) or self.private_reason(p):
+                    raise StorageError("That folder can't be measured.")
+                changed = self._apply([(p, "full")], prog)
+            elif mode == "auto" and self.sizes and self.event_id is not None:
+                units = self._changed_units(prog)
+                if units is None:
+                    kind = "full"
+                else:
+                    kind, changed = "delta", self._apply(units, prog)
+            else:
+                kind = "full"
+            if kind == "full":
+                start_id = platform.fs_event_id(self.root)
+                slow: list[str] = []
+                big: list[str] = []
+                sizes = tree_sizes(self.root, DU_DEPTH, self.private_skip(), slow, big, self.big_min(), progress=prog,
+                                   keep_dirs=KEEP_DIRS)
+                with self.lock:
+                    self.sizes, self.extra, self.slow, self.big_candidates = sizes, {}, slow, big
+                    self.event_id = start_id
+            self._run_finders(prog)
             with self.lock:
-                self.sizes, self.extra, self.slow, self.big_candidates = sizes, {}, slow, big
-            prog.finding(0)
-            out["junk"] = self._finder("junk", lambda: find_repo_junk(self.repos(), int(self._n("stale_repo_days", 30))))
-            prog.finding(1)
-            out["downloads"] = self._downloads_finder()
-            prog.finding(2)
-            out["trash"] = self._trash_finder()
-            items, msg = find_device_backups(backups_dir(self.root))
-            out["backups"] = {"id": "backups", "title": TITLES["backups"], "items": items, "message": msg}
-            prog.finding(3)
-            out["big"] = self._big_finder()
-            with self.lock:
-                self.finders = out
                 self.scanned_at = _now()
+                self.last_scan = {"kind": kind, "changed": changed, "seconds": round(time.monotonic() - t0, 1)}
             self._save()
+            self._save_scan()
         finally:
             self.scanning = False
             self.progress = None
+
+    def _run_finders(self, prog: ScanProgress) -> None:
+        out: dict[str, dict] = {}
+        prog.finding(0)
+        out["junk"] = self._finder("junk", lambda: find_repo_junk(self.repos(), int(self._n("stale_repo_days", 30))))
+        prog.finding(1)
+        out["downloads"] = self._downloads_finder()
+        prog.finding(2)
+        out["trash"] = self._trash_finder()
+        items, msg = find_device_backups(backups_dir(self.root))
+        out["backups"] = {"id": "backups", "title": TITLES["backups"], "items": items, "message": msg}
+        prog.finding(3)
+        out["big"] = self._big_finder()
+        with self.lock:
+            self.finders = out
+
+    # --- delta: re-measure only what changed
+
+    def _changed_units(self, prog: ScanProgress) -> list[tuple[Path, str]] | None:
+        """Folders to re-measure since the last scan, or None if everything must be measured again.
+
+        Each change re-lists the smallest known folder around it ("list": its own files, which subfolders exist,
+        and the subfolders whose size isn't kept; the kept ones keep their size unless they changed too).
+        "full" re-measures everything below (the change log said so).
+        """
+        prog.changes()
+        start_id = platform.fs_event_id(self.root)
+        got = platform.changed_dirs(self.root, self.event_id)
+        if got is None or got[1] or start_id is None:
+            return None
+        dirs, _ = got
+        skip = self.private_skip()
+        slow = [Path(x) for x in self.slow]
+        units: dict[Path, str] = {}
+        with self.lock:
+            known = set(self.sizes)
+        for d in dirs:
+            deep = d.endswith("/**")
+            p = Path(d[:-3] if deep else d)
+            if not _inside(p, self.root) or any(_inside(p, x) for x in skip) or any(_inside(p, x) for x in slow):
+                continue
+            # The smallest folder around the change whose size is known: list it again. A changed folder that
+            # isn't known yet is new (or small and deep): the known folder above it measures it.
+            while str(p) not in known and p != self.root:
+                p, deep = p.parent, False
+            units[p] = "full" if deep or units.get(p) == "full" else "list"
+        # Nothing to do for folders inside one that's measured in full anyway.
+        fulls = [p for p, how in units.items() if how == "full"]
+        out = [(p, how) for p, how in units.items() if not any(f != p and _inside(p, f) for f in fulls)]
+        self._pending_event_id = start_id
+        return out
+
+    def _apply(self, units: list[tuple[Path, str]], prog: ScanProgress) -> int:
+        """Re-measure `units`, deepest first, and pass each folder's change in size up to its parents."""
+        units = sorted(units, key=lambda u: -len(u[0].parts))
+        skip = self.private_skip()
+        big_min = self.big_min()
+        for i, (p, how) in enumerate(units):
+            prog.delta(i, len(units))
+            prog.at(p)
+            k = str(p)
+            with self.lock:
+                old = self.sizes.get(k, 0)
+            if not p.is_dir() or p.is_symlink():
+                with self.lock:
+                    self._drop_tree(k)
+                    self._bubble(p, -old)
+                continue
+            depth_left = max(0, DU_DEPTH - len(p.relative_to(self.root).parts))
+            if how == "full":
+                slow: list[str] = []
+                big: list[str] = []
+                sub = tree_sizes(p, depth_left, skip, slow, big, big_min, keep_dirs=KEEP_DIRS)
+                with self.lock:
+                    self._drop_tree(k)
+                    self.slow = [x for x in self.slow if not _inside(Path(x), p)] + slow
+                    self.big_candidates += big
+                    self.sizes.update(sub)
+                    self._bubble(p, sub.get(k, 0) - old)
+                continue
+            new = self._relist(p, depth_left, skip, big_min)
+            with self.lock:
+                self._bubble(p, new - old)
+        prog.delta(len(units), len(units))
+        with self.lock:
+            self.extra.clear()
+            pending = getattr(self, "_pending_event_id", None)
+            if pending is not None:
+                self.event_id, self._pending_event_id = pending, None
+        return len(units)
+
+    def _relist(self, p: Path, depth_left: int, skip: set[Path], big_min: int) -> int:
+        """List one folder again: its files, which subfolders it has now (new ones measured), and its new size."""
+        k = str(p)
+        total, here, files_big = 0, set(), []
+        try:
+            entries = list(os.scandir(p))
+        except OSError:
+            with self.lock:
+                return self.sizes.get(k, 0)
+        for e in entries:
+            q = Path(e.path)
+            if q in skip:
+                continue
+            try:
+                if e.is_dir(follow_symlinks=False):
+                    here.add(e.path)
+                    with self.lock:
+                        known = self.sizes.get(e.path)
+                    if known is None:                        # a new folder
+                        slow: list[str] = []
+                        big: list[str] = []
+                        sub = tree_sizes(q, max(0, depth_left - 1), skip, slow, big, big_min, keep_dirs=KEEP_DIRS)
+                        with self.lock:
+                            self.sizes.update(sub)
+                            self.slow += slow
+                            self.big_candidates += big
+                        known = sub.get(e.path, 0)
+                    total += known
+                else:
+                    n = disk_bytes(e.stat(follow_symlinks=False))
+                    total += n
+                    if n >= big_min and not e.is_symlink():
+                        files_big.append(e.path)
+            except OSError:
+                pass
+        with self.lock:
+            for gone in [x for x in self.sizes if x not in here and Path(x).parent == p]:
+                self._drop_tree(gone)
+            self.big_candidates = [b for b in self.big_candidates if Path(b).parent != p] + files_big
+            self.sizes[k] = total
+        return total
+
+    def _drop_tree(self, k: str) -> None:
+        """Forget a folder and everything measured inside it (call with the lock held)."""
+        prefix = k.rstrip("/") + "/"
+        self.sizes.pop(k, None)
+        for x in [x for x in self.sizes if x.startswith(prefix)]:
+            del self.sizes[x]
+        self.big_candidates = [b for b in self.big_candidates if not b.startswith(prefix)]
+
+    def _bubble(self, p: Path, delta: int) -> None:
+        """Add `delta` bytes to every folder above `p` (call with the lock held)."""
+        if not delta:
+            return
+        q = p.parent
+        while _inside(q, self.root):
+            if str(q) in self.sizes:
+                self.sizes[str(q)] = max(0, self.sizes[str(q)] + delta)
+            if q == self.root:
+                break
+            q = q.parent
+
+    def stale(self, age: float = 300) -> bool:
+        """Whether opening the screen should bring the sizes up to date: never scanned, or a cheap delta is due."""
+        if self.scanning:
+            return False
+        if not self.scanned_at:
+            return True
+        if self.event_id is None or platform.fs_event_id() is None:
+            return False                                     # no change log: only the Rescan button scans again
+        try:
+            then = datetime.fromisoformat(self.scanned_at).timestamp()
+        except ValueError:
+            return True
+        return time.time() - then > age
 
     def _finder(self, fid: str, fn) -> dict:
         try:
@@ -758,6 +999,7 @@ class Storage:
         prog = self.progress
         return {"scanned_at": self.scanned_at, "scanning": self.scanning, "root": str(self.root),
                 "progress": prog.as_dict() if prog and self.scanning else None,
+                "last_scan": self.last_scan, "delta": platform.fs_event_id() is not None,
                 "disk": self.disk(), "home": home_size,
                 "top": [{"name": Path(k).name, "path": k, "size": v} for k, v in top[:8]],
                 "finders": finders, "running": running, "results": results,
@@ -884,6 +1126,8 @@ class Storage:
         if moved and action == "trash":
             with self.lock:
                 self.finders["trash"] = self._trash_finder()
+        if moved:
+            self._save_scan()
 
     def _measure(self, key: str, t: dict) -> None:
         """Measure a private folder now. macOS shows its prompt while the user is looking; a No is remembered by macOS."""
@@ -916,6 +1160,7 @@ class Storage:
                 self.finders["big"] = b
                 if f:
                     self.finders["downloads"] = f
+            self._save_scan()
 
     def _forget(self, t: dict, action: str) -> None:
         """Drop moved items from the lists and folder sizes so the screen is right without a rescan."""

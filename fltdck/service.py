@@ -71,7 +71,7 @@ def launchd_plist(cmd: list[str], log: Path, path_env: str) -> str:
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
   <key>ThrottleInterval</key><integer>10</integer>
-  <key>ProcessType</key><string>Background</string>
+  <key>ProcessType</key><string>Standard</string>
   <key>StandardOutPath</key><string>{escape(str(log))}</string>
   <key>StandardErrorPath</key><string>{escape(str(log))}</string>
 </dict>

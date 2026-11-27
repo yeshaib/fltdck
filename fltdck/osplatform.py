@@ -346,3 +346,114 @@ def reveal(path: Path) -> None:
 
 class PlatformError(Exception):
     pass
+
+
+# --- What changed on disk (macOS FSEvents: the system keeps a log of changed folders, even across restarts)
+
+_FSE: dict = {}
+
+# FSEventStream flags that mean the log can't be trusted for this range: measure everything again.
+FSE_MUST_SCAN, FSE_USER_DROPPED, FSE_KERNEL_DROPPED, FSE_IDS_WRAPPED = 0x1, 0x2, 0x4, 0x8
+FSE_HISTORY_DONE, FSE_ROOT_CHANGED, FSE_MOUNT, FSE_UNMOUNT = 0x10, 0x20, 0x40, 0x80
+
+
+def _fsevents():
+    """CoreServices' FSEvents functions through ctypes (loaded once), or None off macOS."""
+    if not IS_MAC:
+        return None
+    if "cs" in _FSE:
+        return _FSE
+    import ctypes
+    import ctypes.util
+    c = ctypes
+    try:
+        cs = c.CDLL(c.util.find_library("CoreServices"))
+        cf = c.CDLL(c.util.find_library("CoreFoundation"))
+        sysl = c.CDLL("/usr/lib/libSystem.B.dylib")
+    except OSError:
+        return None
+    callback = c.CFUNCTYPE(None, c.c_void_p, c.c_void_p, c.c_size_t, c.POINTER(c.c_char_p),
+                           c.POINTER(c.c_uint32), c.POINTER(c.c_uint64))
+    cs.FSEventsGetCurrentEventId.restype = c.c_uint64
+    cf.CFStringCreateWithCString.restype = c.c_void_p
+    cf.CFStringCreateWithCString.argtypes = [c.c_void_p, c.c_char_p, c.c_uint32]
+    cf.CFArrayCreate.restype = c.c_void_p
+    cf.CFArrayCreate.argtypes = [c.c_void_p, c.POINTER(c.c_void_p), c.c_long, c.c_void_p]
+    cf.CFRelease.argtypes = [c.c_void_p]
+    cs.FSEventStreamCreate.restype = c.c_void_p
+    cs.FSEventStreamCreate.argtypes = [c.c_void_p, callback, c.c_void_p, c.c_void_p, c.c_uint64, c.c_double, c.c_uint32]
+    cs.FSEventStreamStart.restype = c.c_bool
+    for f in ("FSEventStreamStart", "FSEventStreamStop", "FSEventStreamInvalidate", "FSEventStreamRelease"):
+        getattr(cs, f).argtypes = [c.c_void_p]
+    cs.FSEventStreamSetDispatchQueue.argtypes = [c.c_void_p, c.c_void_p]
+    sysl.dispatch_queue_create.restype = c.c_void_p
+    sysl.dispatch_queue_create.argtypes = [c.c_char_p, c.c_void_p]
+    sysl.dispatch_release.argtypes = [c.c_void_p]
+    _FSE.update(cs=cs, cf=cf, sys=sysl, callback=callback, ctypes=c)
+    return _FSE
+
+
+def fs_event_id(root: Path | None = None) -> int | None:
+    """A bookmark in the system's change log (now), or None where there isn't one (Linux, Windows)."""
+    f = _fsevents()
+    return int(f["cs"].FSEventsGetCurrentEventId()) if f else None
+
+
+def changed_dirs(root: Path, since: int, timeout: float = 120, settle: float = 1.5) -> tuple[set[str], bool] | None:
+    """Folders under `root` with something added, removed or changed since the bookmark `since`.
+
+    Returns (folders, everything): `everything` means the log has a gap (events dropped, ids wrapped, a volume
+    mounted over it), so all of `root` must be measured again. None if there's no change log here or it didn't
+    answer within `timeout`. Changes reach the saved log a moment after they happen, so after the saved part it
+    keeps listening for `settle` seconds: anything up to the bookmark taken before asking is then included.
+    """
+    f = _fsevents()
+    if not f:
+        return None
+    import threading
+    import time
+    c, cs, cf, sysl = f["ctypes"], f["cs"], f["cf"], f["sys"]
+    dirs: set[str] = set()
+    state = {"everything": False}
+    done = threading.Event()
+    bad = FSE_USER_DROPPED | FSE_KERNEL_DROPPED | FSE_IDS_WRAPPED | FSE_ROOT_CHANGED | FSE_MOUNT | FSE_UNMOUNT
+    root_s = str(root).rstrip("/")
+
+    def on_events(_stream, _info, n, paths, flags, _ids):
+        for i in range(n):
+            fl = flags[i]
+            if fl & FSE_HISTORY_DONE:
+                done.set()
+                continue
+            p = paths[i].decode("utf-8", "replace").rstrip("/") or "/"
+            if fl & bad or (fl & FSE_MUST_SCAN and p == root_s):
+                state["everything"] = True
+            dirs.add(p + ("/**" if fl & FSE_MUST_SCAN else ""))   # "/**": everything below changed too
+
+    cb = f["callback"](on_events)
+    s = cf.CFStringCreateWithCString(None, root_s.encode("utf-8"), 0x08000100)   # kCFStringEncodingUTF8
+    vals = (c.c_void_p * 1)(s)
+    arr = cf.CFArrayCreate(None, vals, 1, c.addressof(c.c_void_p.in_dll(cf, "kCFTypeArrayCallBacks")))
+    stream = cs.FSEventStreamCreate(None, cb, None, arr, since, 0.0, 0)
+    q = sysl.dispatch_queue_create(b"dev.fltdck.fsevents", None)
+    try:
+        if not stream:
+            return None
+        cs.FSEventStreamSetDispatchQueue(stream, q)
+        if not cs.FSEventStreamStart(stream):
+            return None
+        answered = done.wait(timeout)
+        if answered and settle:
+            time.sleep(settle)
+        cs.FSEventStreamStop(stream)
+        cs.FSEventStreamInvalidate(stream)
+        if not answered:
+            return None
+        return dirs, state["everything"]
+    finally:
+        if stream:
+            cs.FSEventStreamRelease(stream)
+        sysl.dispatch_release(q)
+        cf.CFRelease(arr)
+        cf.CFRelease(s)
+

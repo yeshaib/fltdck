@@ -40,6 +40,8 @@ with a menu bar item and an ambient display mode for a spare screen.
   idle repos (node_modules, .venv, dist…), the biggest files, old installers in Downloads, the Trash and old
   iPhone backups. Things go to the Trash (Put Back works); only on the computer itself. On macOS, Desktop,
   Documents, Downloads, Music, Pictures and Movies are measured only after you click Measure (macOS asks once).
+  Results are kept between restarts, and on macOS a rescan only re-measures the folders macOS's change log says
+  changed since the last one (seconds instead of minutes); Full rescan and Rescan folder are there too.
 - **Several machines:** each runs its own fltdck; a primary shows every machine's repos (view only).
 
 The macOS ambient display, made for a small second screen:
