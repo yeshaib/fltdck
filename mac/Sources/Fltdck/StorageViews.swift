@@ -39,8 +39,19 @@ struct StorageReport: Decodable {
         var id: String { key + at }
     }
 
+    struct Progress: Decodable {
+        let phase: String
+        let done: Int
+        let expected: Int?
+        let fraction: Double?
+        let current: String?
+        let elapsed: Int
+        let eta: Int?
+    }
+
     let scannedAt: String?
     let scanning: Bool
+    let progress: Progress?
     let disk: Space
     let home: Int?
     let top: [Top]
@@ -148,7 +159,7 @@ struct StorageView: View {
                 await load()
                 if wasScanning && report?.scanning == false { await browse(path) }
                 let busy = report.map { $0.scanning || !$0.running.isEmpty } ?? true
-                try? await Task.sleep(for: .seconds(busy ? 3 : 30))
+                try? await Task.sleep(for: .seconds(report?.scanning == true ? 1.5 : busy ? 3 : 30))
             }
         }
     }
@@ -177,7 +188,7 @@ struct StorageView: View {
                         Text(r.home.map(bytes) ?? "…").font(.system(size: 28, weight: .bold)).monospacedDigit()
                         Text("in your home folder").foregroundStyle(.secondary)
                     }
-                    Text(r.top.isEmpty ? "Measuring folder sizes (about a minute)…"
+                    Text(r.top.isEmpty ? "Measuring folder sizes…"
                          : r.top.prefix(5).map { "\($0.name) \(bytes($0.size))" }.joined(separator: " · "))
                         .font(.callout).foregroundStyle(.secondary).lineLimit(2)
                 }
@@ -193,6 +204,7 @@ struct StorageView: View {
                 Button("Rescan") { Task { try? await store.client.storageRescan(); try? await Task.sleep(for: .seconds(0.5)); await load() } }
                     .disabled(r.scanning)
             }
+            if let p = r.progress { ScanProgressView(p: p) }
             if !r.private.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Not measured yet: \(r.private.map(\.name).joined(separator: ", ")). macOS asks before fltdck reads them.")
@@ -436,5 +448,39 @@ private struct FinderCard: View {
             }
         }
         .padding(.vertical, 7)
+    }
+}
+
+private func duration(_ s: Int) -> String { s < 60 ? "\(s)s" : "\(s / 60)m \(String(format: "%02d", s % 60))s" }
+
+/// The scan's progress bar: bytes measured against the last scan's total (indeterminate on the first scan).
+private struct ScanProgressView: View {
+    let p: StorageReport.Progress
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let f = p.fraction {
+                ProgressView(value: f).animation(.easeOut(duration: 0.8), value: f)
+            } else {
+                ProgressView().progressViewStyle(.linear)
+            }
+            HStack(spacing: 10) {
+                Group {
+                    if p.phase == "finding" {
+                        Text("Looking for things to clean up…")
+                    } else {
+                        Text("Measuring ") + Text(p.current ?? "").fontWeight(.semibold)
+                            + Text(" · \(bytes(p.done))" + (p.expected.map { " of about \(bytes($0))" } ?? " so far"))
+                    }
+                }
+                .lineLimit(1).truncationMode(.middle)
+                Spacer(minLength: 8)
+                Text((p.fraction.map { "\(Int(($0 * 100).rounded()))% · " } ?? "") + "\(duration(p.elapsed)) elapsed"
+                     + (p.eta.map { " · about \(duration($0)) left" } ?? ""))
+                    .monospacedDigit()
+            }
+            .font(.caption).foregroundStyle(.secondary)
+        }
+        .padding(.top, 2)
     }
 }

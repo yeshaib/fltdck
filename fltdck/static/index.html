@@ -194,6 +194,9 @@
   .st-row.dir:hover { background: var(--hover, rgba(127,127,127,.07)); border-radius: 6px; }
   .st-bar { height: 6px; background: rgba(127,127,127,.15); border-radius: 3px; overflow: hidden; }
   .st-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+  .st-prog { height: 8px; margin-top: 12px; transition: none; }
+  .st-prog.indet i { width: 30% !important; animation: st-indet 1.4s ease-in-out infinite; }
+  @keyframes st-indet { 0% { transform: translateX(-100%); } 100% { transform: translateX(340%); } }
   .st-row .sz { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
   @media (max-width: 640px) { .st-row { grid-template-columns: 22px minmax(0, 1fr) 70px 120px; } .st-row .st-bar { display: none; } }
   .cl-sub { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 650; margin: 14px 0 2px; }
@@ -1740,6 +1743,17 @@ $("#view-cleanup").addEventListener("click", async (e) => {
 /* ---- Storage (home folder explorer) ---- */
 const ST = {path: null, timer: null, list: null, all: false};
 const stIcon = (e) => e.kind === "link" ? "↪" : e.package ? "📦" : e.kind === "dir" ? "📁" : "📄";
+const stDur = (s) => s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
+function stProgress(p) {
+  if (!p) return "";
+  const f = p.fraction;
+  const what = p.phase === "finding" ? "Looking for things to clean up…"
+    : `Measuring <b>${esc(p.current || "")}</b> · ${gb(p.done)}${p.expected ? " of about " + gb(p.expected) : " so far"}`;
+  const when = `${stDur(p.elapsed)} elapsed${p.eta != null ? " · about " + stDur(p.eta) + " left" : ""}`;
+  return `<div class="st-bar st-prog${f == null ? " indet" : ""}"><i style="width:${f == null ? 30 : Math.round(f * 100)}%;animation-delay:-${Date.now() % 1400}ms"></i></div>
+    <div class="row muted" style="font-size:12.5px;margin-top:5px;gap:10px"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${what}</span>
+      <span>${f != null ? Math.round(f * 100) + "% · " : ""}${when}</span></div>`;
+}
 async function loadStorage() {
   const el = $("#view-storage");
   if (!V.local) { el.innerHTML = `<div class="ov-card">${HOST_ONLY}<div class="muted" style="margin-top:6px">Storage shows your file names, so it's only on the computer itself.</div></div>`; return; }
@@ -1747,15 +1761,16 @@ async function loadStorage() {
   if (V.view !== "storage") return;
   if (d.error) { el.innerHTML = `<div class="ov-card muted">${esc(d.error)}</div>`; return; }
   clearTimeout(ST.timer);
-  if (d.scanning || Object.keys(d.running || {}).length) ST.timer = setTimeout(() => V.view === "storage" && loadStorage(), 3000);
+  if (d.scanning || Object.keys(d.running || {}).length) ST.timer = setTimeout(() => V.view === "storage" && loadStorage(), d.scanning ? 2000 : 3000);
   const k = d.disk;
   const top = d.home ? d.top.map((t) => `<i style="width:${(t.size / k.total) * 100}%" title="${esc(t.name)}: ${gb(t.size)}"></i>`).join("") : "";
   const head = `<div class="ov-card"><div class="row" style="align-items:flex-end">
       <div style="flex:1;min-width:220px"><div style="font-size:26px;font-weight:700">${d.home ? gb(d.home) : "…"} <span style="font-size:15px;font-weight:500" class="muted">in your home folder</span></div>
-        <div class="muted">${d.top.slice(0, 5).map((t) => `${esc(t.name)} ${gb(t.size)}`).join(" · ") || "Measuring folder sizes (about a minute)…"}</div></div>
+        <div class="muted">${d.top.slice(0, 5).map((t) => `${esc(t.name)} ${gb(t.size)}`).join(" · ") || "Measuring folder sizes…"}</div></div>
       <div style="text-align:right"><div><b>${gb(k.free)}</b> free of ${gb(k.total)}</div>
         <div class="muted" style="font-size:12px">${d.scanning ? '<span class="spin"></span>Scanning…' : d.scanned_at ? "Scanned " + ago(d.scanned_at) : ""}</div></div>
       <button class="btn" id="st-rescan" ${d.scanning ? "disabled" : ""}>Rescan</button></div>
+    ${stProgress(d.progress)}
     ${d.private.length ? `<div class="row" style="margin-top:10px;gap:8px;font-size:13px"><span class="muted">Not measured yet: ${d.private.map((p) => esc(p.name)).join(", ")}. macOS asks before fltdck reads them.</span>
       ${d.private.map((p) => d.running[p.key] ? `<span class="muted"><span class="spin"></span>${esc(p.name)}…</span>` : `<button class="sm" data-st="measure" data-key="${esc(p.key)}">Measure ${esc(p.name)}</button>`).join("")}</div>` : ""}
     ${d.slow?.length ? `<div class="muted" style="font-size:12.5px;margin-top:6px">Not measured (took too long, macOS may be asking for access): ${d.slow.map(esc).join(", ")}</div>` : ""}

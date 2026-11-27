@@ -223,3 +223,22 @@ def test_du_streams_big_files_and_gives_up_when_stalled(home, tmp_path, monkeypa
     slow: list[str] = []
     storage.tree_sizes(home, 2, set(), slow, stall=1)
     assert len(slow) >= 1
+
+
+@pytest.mark.skipif(os.name == "nt", reason="uses du")
+def test_scan_progress_counts_bytes_against_the_last_total(home, monkeypatch):
+    monkeypatch.setattr(storage, "find_big_files", lambda *a: [])
+    (home / "Library" / "Caches" / "blob").write_bytes(b"x" * 400_000)
+    (home / "loose").write_bytes(b"x" * 100_000)
+    prog = storage.ScanProgress(home)
+    sizes = storage.tree_sizes(home, 4, set(), progress=prog)
+    assert prog.done == sizes[str(home)] and prog.as_dict()["fraction"] is None   # first scan: no estimate
+    s = storage.Storage({}, skip=[], root=home, state_path=home.parent / "state.json")
+    seen = []
+    real = storage.du
+    monkeypatch.setattr(storage, "du", lambda *a, **k: (seen.append(s.overview()["progress"]), real(*a, **k))[1])
+    s.scan()
+    assert seen[0]["phase"] == "measuring" and seen[0]["fraction"] is None and s.overview()["progress"] is None
+    seen.clear()
+    s.scan()                                                   # second scan measures against the first one's total
+    assert seen[0]["expected"] == s.sizes[str(home)] and 0 <= seen[-1]["fraction"] < 0.95

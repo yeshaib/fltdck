@@ -86,12 +86,13 @@ STALL = 25   # seconds without any output from du: it's waiting on a macOS permi
 
 
 def du(path: Path, depth: int, timeout: float = 1800, checked: bool = False, big: list | None = None,
-       big_min: int = 0, stall: float = STALL):
+       big_min: int = 0, stall: float = STALL, tick=None):
     """{path: bytes} for `path` and its folders down to `depth`. With `checked`, also whether access was denied.
 
     du streams a line per folder as it goes; if it goes quiet for `stall` seconds it's blocked (macOS asking for
     access to something inside), so it's stopped and the folder counts as not measured. With `big`, files of at
     least `big_min` bytes are collected too (one pass instead of a separate `find`).
+    `tick(bytes)` is called as each direct child finishes, for progress.
     """
     if platform.IS_WINDOWS or not shutil.which("du"):
         sizes = _walk_sizes(path, depth)
@@ -117,6 +118,8 @@ def du(path: Path, depth: int, timeout: float = 1800, checked: bool = False, big
             return
         n = int(kb) * 1024
         d = name.count("/") - base
+        if tick is not None and d == 1:
+            tick(n)
         shallow, large = d <= depth, big is not None and n >= big_min
         if not (shallow or large):
             return
@@ -179,11 +182,62 @@ def _listable(p: Path, timeout: float = 10) -> bool:
         return False
 
 
+class ScanProgress:
+    """How far a scan has got: bytes measured so far against the last scan's total (no estimate on the first)."""
+
+    def __init__(self, root: Path, expected: int | None = None):
+        self.root, self.expected = root, expected or None
+        self.done, self.current, self.phase, self.step = 0, str(root), "measuring", 0
+        self.began = time.monotonic()
+
+    def at(self, p: Path | str) -> None:
+        self.current = str(p)
+
+    def add(self, n: int) -> None:
+        self.done = max(0, self.done + n)
+
+    def finding(self, step: int) -> None:
+        self.phase, self.step, self.current = "finding", step, ""
+
+    def as_dict(self) -> dict:
+        # Measuring is most of the time; the cleanup finders after it share the rest.
+        if self.phase == "finding":
+            frac = 0.95 + 0.01 * self.step
+        else:
+            frac = 0.95 * min(0.99, self.done / self.expected) if self.expected else None
+        elapsed = time.monotonic() - self.began
+        eta = elapsed * (1 - frac) / frac if frac and frac > 0.2 else None
+        cur = self.current
+        if cur and _inside(Path(cur), self.root):
+            cur = "~" + cur[len(str(self.root)):]
+        return {"phase": self.phase, "done": self.done, "expected": self.expected, "fraction": frac,
+                "current": cur, "elapsed": round(elapsed), "eta": round(eta) if eta is not None else None}
+
+
 def tree_sizes(root: Path, depth: int, skip: set[Path], slow: list[str] | None = None,
-               big: list | None = None, big_min: int = 0, stall: float = STALL) -> dict[str, int]:
+               big: list | None = None, big_min: int = 0, stall: float = STALL,
+               progress: ScanProgress | None = None) -> dict[str, int]:
     """Folder sizes under `root` down to `depth`, leaving out `skip` (never opened, so macOS never prompts).
-    Folders where du stalls are left unmeasured and added to `slow`. Big files are collected into `big`."""
+    Folders where du stalls are left unmeasured and added to `slow`. Big files are collected into `big`.
+    `progress` is kept up to date as folders finish."""
     sizes: dict[str, int] = {}
+    prog = progress or ScanProgress(root)
+
+    def measure(p: Path, d: int) -> dict[str, int]:
+        prog.at(p)
+        streamed = 0
+
+        def tick(n: int) -> None:
+            nonlocal streamed
+            streamed += n
+            prog.add(n)
+        try:
+            sub = du(p, d, big=big, big_min=big_min, stall=stall, tick=tick)
+        except StorageError:
+            prog.add(-streamed)                            # measured again folder by folder, or left out
+            raise
+        prog.add(sub.get(str(p), 0) - streamed)            # files du doesn't list one by one
+        return sub
 
     def walk(d: Path, level: int) -> int:
         total = 0
@@ -201,7 +255,7 @@ def tree_sizes(root: Path, depth: int, skip: set[Path], slow: list[str] | None =
                         total += walk(p, level + 1)        # something below is skipped: list this level ourselves
                     else:
                         try:
-                            sub = du(p, max(0, depth - level - 1), big=big, big_min=big_min, stall=stall)
+                            sub = measure(p, max(0, depth - level - 1))
                         except StorageError:
                             # Something inside is blocked: measure its folders one by one, so only that one is left out.
                             if level < depth - 1 and _listable(p):
@@ -214,6 +268,7 @@ def tree_sizes(root: Path, depth: int, skip: set[Path], slow: list[str] | None =
                 else:
                     n = disk_bytes(e.stat(follow_symlinks=False))
                     total += n
+                    prog.add(n)
                     if big is not None and n >= big_min and not e.is_symlink():
                         big.append(e.path)
             except OSError:
@@ -519,6 +574,7 @@ class Storage:
         self.allowed: set[str] = set(self._state().get("allowed", []))
         self.slow: list[str] = []
         self.big_candidates: list[str] = []
+        self.progress: ScanProgress | None = None
 
     def _state(self) -> dict:
         try:
@@ -529,7 +585,10 @@ class Storage:
     def _save(self) -> None:
         if self.state_path:
             self.state_path.parent.mkdir(parents=True, exist_ok=True)
-            self.state_path.write_text(json.dumps({"allowed": sorted(self.allowed)}), encoding="utf-8")
+            state = {**self._state(), "allowed": sorted(self.allowed)}
+            if self.sizes.get(str(self.root)):
+                state["last_total"] = self.sizes[str(self.root)]   # what the next scan's progress is measured against
+            self.state_path.write_text(json.dumps(state), encoding="utf-8")
 
     def private_skip(self) -> set[Path]:
         """Folders the scan must not open: never-scanned ones, and private ones the user hasn't measured."""
@@ -561,24 +620,31 @@ class Storage:
             if self.scanning:
                 return
             self.scanning = True
+            prog = self.progress = ScanProgress(self.root, self._state().get("last_total"))
         try:
             out: dict[str, dict] = {}
             slow: list[str] = []
             big: list[str] = []
-            sizes = tree_sizes(self.root, DU_DEPTH, self.private_skip(), slow, big, self.big_min())
+            sizes = tree_sizes(self.root, DU_DEPTH, self.private_skip(), slow, big, self.big_min(), progress=prog)
             with self.lock:
                 self.sizes, self.extra, self.slow, self.big_candidates = sizes, {}, slow, big
+            prog.finding(0)
             out["junk"] = self._finder("junk", lambda: find_repo_junk(self.repos(), int(self._n("stale_repo_days", 30))))
+            prog.finding(1)
             out["downloads"] = self._downloads_finder()
+            prog.finding(2)
             out["trash"] = self._trash_finder()
             items, msg = find_device_backups(backups_dir(self.root))
             out["backups"] = {"id": "backups", "title": TITLES["backups"], "items": items, "message": msg}
+            prog.finding(3)
             out["big"] = self._big_finder()
             with self.lock:
                 self.finders = out
                 self.scanned_at = _now()
+            self._save()
         finally:
             self.scanning = False
+            self.progress = None
 
     def _finder(self, fid: str, fn) -> dict:
         try:
@@ -689,7 +755,9 @@ class Storage:
         for f in finders:
             f["total"] = sum(i["size"] for i in f["items"] if not i["blocked"])
             f["bulk"] = sum(i["size"] for i in f["items"] if i["bulk"] and not i["blocked"])
+        prog = self.progress
         return {"scanned_at": self.scanned_at, "scanning": self.scanning, "root": str(self.root),
+                "progress": prog.as_dict() if prog and self.scanning else None,
                 "disk": self.disk(), "home": home_size,
                 "top": [{"name": Path(k).name, "path": k, "size": v} for k, v in top[:8]],
                 "finders": finders, "running": running, "results": results,
