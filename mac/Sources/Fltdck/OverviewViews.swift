@@ -202,13 +202,14 @@ struct EqualColumns: Layout {
     var minWidth: CGFloat
     var spacing: CGFloat = 12
 
-    /// Natural width: everything on one row at the minimum size. Used when SwiftUI proposes no finite width
-    /// (e.g. while measuring the window's minimum or ideal size).
+    /// Natural width: everything on one row at the minimum size. Used for the ideal size (no width proposed).
     private func natural(_ count: Int) -> CGFloat { minWidth * CGFloat(max(count, 1)) + spacing * CGFloat(max(count - 1, 0)) }
 
     private func usable(_ width: CGFloat?, _ count: Int) -> CGFloat {
-        guard let w = width, w.isFinite, w > 0 else { return natural(count) }
-        return w
+        guard let w = width, w.isFinite else { return natural(count) }
+        // Asked how narrow it can get: one column. Answering with the full row made the window's content
+        // wider than the window, cut off on both sides.
+        return max(w, minWidth)
     }
 
     private func grid(_ width: CGFloat, _ count: Int) -> (cols: Int, cell: CGFloat) {

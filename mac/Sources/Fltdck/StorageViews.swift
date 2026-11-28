@@ -160,7 +160,7 @@ struct StorageView: View {
             } else if let error {
                 ContentUnavailableView("Storage Unavailable", systemImage: "externaldrive", description: Text(error))
             } else {
-                ProgressView("Measuring your home folder…")
+                ProgressView("Loading…")
             }
         }
         .task {
@@ -193,6 +193,8 @@ struct StorageView: View {
             listing = l
             path = to
         } catch {
+            // The view went away (or reloaded) mid-request: not something to tell the user about.
+            if Task.isCancelled || (error as? URLError)?.code == .cancelled || error is CancellationError { return }
             store.lastError = error.localizedDescription
             if to != nil { await browse(nil) }
         }
@@ -292,8 +294,9 @@ struct StorageView: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
             } else {
-                Text(r.scanning ? "Measuring…" : "Loading…").foregroundStyle(.secondary)
-                    .task { if !r.scanning { await browse(path) } }
+                // A rescan keeps the last results, so they can be browsed meanwhile; only the first scan has nothing yet.
+                Text(r.scanning && r.home == nil ? "Measuring…" : "Loading…").foregroundStyle(.secondary)
+                    .task { if !r.scanning || r.home != nil { await browse(path) } }
             }
         }
         .padding(16)
