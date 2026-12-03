@@ -255,9 +255,10 @@ def tree_sizes(root: Path, depth: int, skip: set[Path], slow: list[str] | None =
         return sub
 
     def walk(d: Path, level: int) -> int:
-        total = 0
         try:
             entries = list(os.scandir(d))
+            total = disk_bytes(d.stat())            # the folder itself, as du counts it (0 on macOS)
+            prog.add(total)
         except OSError:
             return 0
         for e in entries:
@@ -817,6 +818,7 @@ class Storage:
         total, here, files_big = 0, set(), []
         try:
             entries = list(os.scandir(p))
+            total = disk_bytes(p.stat())            # the folder itself: 0 on macOS, a block on Linux (du counts it)
         except OSError:
             with self.lock:
                 return self.sizes.get(k, 0)
