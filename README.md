@@ -5,6 +5,8 @@
   </picture>
 </p>
 
+<p align="center">A free app from <a href="https://appenablement.com"><b>App Enablement</b></a></p>
+
 **A flight deck for your code.** One place that answers: which of my GitHub repos are on this machine, what's
 uncommitted or unpushed, what's failing CI, which Claude Code sessions are working or waiting for me, and what's
 going on across all my machines.
@@ -167,4 +169,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). `uv run fltdck demo` gives you the UI on
 
 ## License
 
-[MIT](LICENSE)
+fltdck is a free app from [App Enablement](https://appenablement.com), open source under the [MIT License](LICENSE).

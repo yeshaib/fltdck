@@ -27,7 +27,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/yeshaib/fltdck"
+Homepage = "https://appenablement.com"
+Repository = "https://github.com/yeshaib/fltdck"
 Issues = "https://github.com/yeshaib/fltdck/issues"
 Changelog = "https://github.com/yeshaib/fltdck/blob/main/CHANGELOG.md"
 
